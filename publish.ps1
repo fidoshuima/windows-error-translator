@@ -1,4 +1,4 @@
-# Windows报错人话翻译器 —— 一键发布到 GitHub
+﻿# Windows报错人话翻译器 —— 一键发布到 GitHub
 #
 # 用法（在项目根目录右键「使用 PowerShell 运行」，或终端里执行）：
 #     .\publish.ps1
@@ -162,8 +162,8 @@ if ($exists) {
 }
 
 Write-Host ""
-Write-Host "=" * 60 -ForegroundColor Green
+Write-Host ("=" * 60) -ForegroundColor Green
 Write-Host "  完成" -ForegroundColor Green
 Write-Host "  仓库:    https://github.com/$owner/$RepoName"
 Write-Host "  Release: https://github.com/$owner/$RepoName/releases/tag/$Tag"
-Write-Host "=" * 60 -ForegroundColor Green
+Write-Host ("=" * 60) -ForegroundColor Green

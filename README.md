@@ -89,6 +89,15 @@ python tools/verify_exe.py        # 默认测便携版
 
 想发到 GitHub 看 [docs/PUBLISH.md](docs/PUBLISH.md)，含 Release 附件上传的完整步骤。
 
+**更省事的办法**：装好 GitHub CLI 之后，直接跑
+
+```powershell
+.\publish.ps1
+```
+
+它会自动完成：检查/安装 gh → 浏览器授权（只需点一次）→ 创建仓库 → 推送代码 → 打包 → 创建 Release 并上传 exe。
+换个仓库名就加参数：`.\publish.ps1 -RepoName 新名字`。
+
 ---
 
 ## 能吃什么输入
