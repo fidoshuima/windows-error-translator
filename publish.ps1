@@ -137,9 +137,11 @@ if (Test-Path $portableDir) {
     Write-Host "  便携版已压缩: $([math]::Round((Get-Item $zip).Length/1MB,1)) MB"
 }
 
+$launcher = Join-Path $root "dist\启动-单文件版.bat"
 $assets = @()
 if (Test-Path $exe) { $assets += $exe }
 if (Test-Path $zip) { $assets += $zip }
+if (Test-Path $launcher) { $assets += $launcher }
 
 & $gh release view $Tag 2>$null | Out-Null
 $exists = ($LASTEXITCODE -eq 0)
