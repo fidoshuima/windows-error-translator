@@ -1,0 +1,3614 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "event-kernel-power-41",
+      "category": "event",
+      "title": "Kernel-Power 41 意外断电重启",
+      "codes": [
+        "事件 41",
+        "Event 41",
+        "Event ID 41",
+        "41",
+        "Kernel-Power 41",
+        "Kernel-Power",
+        "Kernel-Power 事件 41"
+      ],
+      "severity": "high",
+      "plain": "上次不是正常关机，系统是被瞬间断掉的那种重启。",
+      "meaning": "Windows 每次启动都会检查上一次关机有没有留下「干净关机」标记；没有标记就写一条 41，说明机器是掉电或被硬重置的。所以 41 本身不带错误码，它只是案发现场记录。真正原因通常藏在前后几秒的 WHEA、BugCheck 1001、Disk 或显卡驱动事件里。",
+      "causes": [
+        "电源供电不稳或功率不足",
+        "内存条/显卡接触不良",
+        "显卡驱动崩溃后系统硬重启",
+        "CPU 或显卡过热触发保护",
+        "市电闪断、插排松动被碰掉"
+      ],
+      "fixes": [
+        {
+          "title": "先关掉快速启动和自动重启",
+          "detail": "管理员 PowerShell 执行 powercfg /h off 关快速启动；再到「系统属性 → 高级 → 启动和故障恢复」取消勾选「自动重新启动」，这样真蓝屏时画面会停住而不是直接重启。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "查同一时间点有没有蓝屏或硬件错误",
+          "detail": "把 41 的时间戳拿去比对同一分钟内的 BugCheck 1001、WHEA 18/17、Disk 153/129，有对应记录就按那条查，比查 41 有用得多。",
+          "cmd": "wevtutil qe System /q:\"*[System[(EventID=41 or EventID=1001 or EventID=17 or EventID=18)]]\" /f:text /c:10"
+        },
+        {
+          "title": "重插内存和显卡，换墙插换电源线",
+          "detail": "断电后重插内存（金手指用橡皮擦干净），独显重新插紧并确认 8pin/16pin 供电到位；换一个墙插和电源线，排除插排与线材问题。"
+        },
+        {
+          "title": "跑一遍内存检测",
+          "detail": "开始菜单搜「Windows 内存诊断」或直接执行 mdsched.exe，选择重启后检查；内存不稳是 41 和随机重启的高频原因。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "按功率核算电源，必要时换电源",
+          "detail": "把 CPU 与显卡的峰值功耗加起来，再留 30% 余量；老电源用久了 12V 掉压、瞬态跟不上，表现就是满载时突然重启且没有任何蓝屏记录。"
+        }
+      ],
+      "keywords": [
+        "意外关机",
+        "断电",
+        "突然重启",
+        "41"
+      ],
+      "tags": [
+        "事件日志",
+        "电源"
+      ]
+    },
+    {
+      "id": "event-eventlog-6008",
+      "category": "event",
+      "title": "EventLog 6008 上一次关机是意外的",
+      "codes": [
+        "事件 6008",
+        "Event 6008",
+        "Event ID 6008",
+        "6008",
+        "EventLog 6008",
+        "上一次系统的关机是意外的"
+      ],
+      "severity": "high",
+      "plain": "系统记了一笔：上次关机没走正常流程。",
+      "meaning": "6008 由事件日志服务在开机后补写，作用是给「没干净关机」这件事打一个准确时间戳。它和 41 是一对：41 说没关干净，6008 告诉你具体发生在几点几分。如果这个时间和你有印象的断电、死机、长按电源键的时刻对得上，基本就能定性。",
+      "causes": [
+        "市电闪断或插排被碰掉",
+        "长按电源键强制关机",
+        "蓝屏后直接断电/直接重启",
+        "电源或主板供电保护跳闸",
+        "笔记本电池耗尽直接断电"
+      ],
+      "fixes": [
+        {
+          "title": "先核对时间点",
+          "detail": "把 6008 的时间和你当时的操作对一遍：正在打游戏、正在装驱动、还是根本没人用电脑。半夜无人时段出现，优先怀疑电源和唤醒/更新。"
+        },
+        {
+          "title": "关快速启动和自动重启",
+          "detail": "powercfg /h off 关快速启动，并取消「自动重新启动」，让下一次真蓝屏能留下画面和 dump。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "加 UPS 或换插排插座",
+          "detail": "如果 6008 只在下雨、开空调、家里大功率电器启动时出现，就是市电问题；换插排、避开共用回路，或用 UPS 顶一下。"
+        },
+        {
+          "title": "检查电源与主板供电（需拆机）",
+          "detail": "看 24pin 与 CPU 8pin 是否插到底、电源是否发烫有异味；有条件换一颗已知良好的电源做交叉验证。"
+        }
+      ],
+      "keywords": [
+        "意外关机",
+        "6008",
+        "断电时间",
+        "非正常关机"
+      ],
+      "tags": [
+        "事件日志",
+        "电源"
+      ]
+    },
+    {
+      "id": "event-eventlog-6005",
+      "category": "event",
+      "title": "EventLog 6005 事件日志服务已启动（开机时间点）",
+      "codes": [
+        "事件 6005",
+        "Event 6005",
+        "Event ID 6005",
+        "6005",
+        "EventLog 6005",
+        "事件日志服务已启动"
+      ],
+      "severity": "low",
+      "plain": "这条只说明系统开机了，本身不是故障。",
+      "meaning": "6005 表示事件日志服务随系统启动，等价于一个准确的开机时间戳。工程上的用法有三个：算开机耗时、算「开机后多久崩的」、确认半夜机器有没有被人或计划任务唤醒重启。",
+      "causes": [
+        "正常开机",
+        "系统自动重启后开机",
+        "Windows 更新后重启",
+        "断电恢复后自动开机",
+        "计划任务或远程唤醒"
+      ],
+      "fixes": [
+        {
+          "title": "当作时间基准，不需要修",
+          "detail": "用 6005 的时间减去关机时间，就能看出这次开机花了多久；连续几次变长说明启动项或磁盘在恶化。"
+        },
+        {
+          "title": "用它算崩溃间隔",
+          "detail": "把 6005 和后面的 41/1001 对齐，可判断是「开机几分钟就崩」（多为驱动/硬件）还是「用一段时间才崩」（多为散热/电源）。"
+        },
+        {
+          "title": "半夜无故出现就查唤醒源",
+          "detail": "管理员执行 powercfg /lastwake 和 powercfg /waketimers，看是网卡魔术包、计划任务还是更新把机器叫醒的。",
+          "cmd": "powercfg /lastwake"
+        }
+      ],
+      "keywords": [
+        "开机记录",
+        "启动时间",
+        "6005"
+      ],
+      "tags": [
+        "事件日志",
+        "启动"
+      ]
+    },
+    {
+      "id": "event-eventlog-6006",
+      "category": "event",
+      "title": "EventLog 6006 事件日志服务已停止（正常关机）",
+      "codes": [
+        "事件 6006",
+        "Event 6006",
+        "Event ID 6006",
+        "6006",
+        "EventLog 6006",
+        "事件日志服务已停止"
+      ],
+      "severity": "low",
+      "plain": "这次是正常关机的，属于正常的收尾记录。",
+      "meaning": "6006 在关机流程里由事件日志服务写下，是「干净关机」的证据。判断方法很直接：某次关机同时有 6006 和 6008，说明关机流程走到一半断了；只有 6006 没有 6008/41，那次关机就没问题。",
+      "causes": [
+        "手动正常关机",
+        "更新后正常重启",
+        "正常注销并关机",
+        "短按电源键触发的正常关机流程"
+      ],
+      "fixes": [
+        {
+          "title": "作为对照基准，不需要修",
+          "detail": "把时间线上 6006 与 6008/41 并排看，能立刻分出哪几次是正常关机、哪几次是掉电。"
+        },
+        {
+          "title": "关机要等很久就看 7043",
+          "detail": "如果从点关机到断电要好几分钟，查同时段的 Service Control Manager 7043，看是哪个服务不退出。"
+        },
+        {
+          "title": "部分游戏/软件会拖住关机",
+          "detail": "关机前手动退出常驻的同步盘、虚拟机、录屏软件再试，能明显缩短关机时间。"
+        }
+      ],
+      "keywords": [
+        "正常关机",
+        "6006",
+        "关机记录"
+      ],
+      "tags": [
+        "事件日志",
+        "关机"
+      ]
+    },
+    {
+      "id": "event-eventlog-6009",
+      "category": "event",
+      "title": "EventLog 6009 系统启动时记录了 OS 版本",
+      "codes": [
+        "事件 6009",
+        "Event 6009",
+        "Event ID 6009",
+        "6009",
+        "EventLog 6009"
+      ],
+      "severity": "low",
+      "plain": "每次开机都写一条，记下这次启动的系统版本号。",
+      "meaning": "6009 在每次启动时写入，内容包含操作系统版本与 build 号，属于 100% 正常的记录。它的价值是把 6009 当开机计数器：数一下一个月出现几次，再和 41/6008 对齐，就知道机器总共重启了多少次、其中几次是意外的。",
+      "causes": [
+        "正常的每次启动",
+        "系统更新后 build 号变化",
+        "双系统切换启动",
+        "进入恢复环境后重启"
+      ],
+      "fixes": [
+        {
+          "title": "当开机计数器使用",
+          "detail": "在事件查看器里筛来源 EventLog、ID 6009，按时间排序就是一份完整开机清单。"
+        },
+        {
+          "title": "对比 build 号确认是否刚更新",
+          "detail": "如果某次 6009 的 build 号和之前不同，说明系统刚打完功能更新，之后出现的问题优先怀疑那次更新。"
+        },
+        {
+          "title": "统计意外重启比例",
+          "detail": "用 6009 总数减去 6006 总数，差值大致就是这段时间没干净关机的次数，超过每周一次就该查电源和内存了。"
+        }
+      ],
+      "keywords": [
+        "启动记录",
+        "版本号",
+        "开机次数",
+        "6009"
+      ],
+      "tags": [
+        "事件日志",
+        "启动"
+      ]
+    },
+    {
+      "id": "event-application-error-1000",
+      "category": "appcrash",
+      "title": "Application Error 1000 应用程序崩溃",
+      "codes": [
+        "事件 1000",
+        "Event 1000",
+        "Event ID 1000",
+        "1000",
+        "Application Error 1000",
+        "应用程序错误 1000",
+        "appcrash",
+        "错误应用程序名称"
+      ],
+      "severity": "medium",
+      "plain": "某个程序自己崩了，系统只负责记一笔。",
+      "meaning": "1000 记录崩溃进程名、出错模块名和异常代码。异常代码 0xc0000005 是访问了不该访问的内存（最常见，多为插件、注入或内存问题）；0xc0000409 是栈保护被触发；0xe0434352 表示 .NET 异常没被捕获。看「错误模块名称」那一行，责任方基本就定了。",
+      "causes": [
+        "程序自身 bug 或版本不兼容",
+        "第三方插件/DLL 注入（输入法、录屏、杀软）",
+        "显卡驱动或渲染层崩溃",
+        "内存条不稳导致随机访问违规",
+        "系统运行库（VC++/.NET）损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先抄下错误模块名称再搜",
+          "detail": "事件详情里「错误模块名称」和「异常代码」是关键字段；模块是某个第三方 dll 就卸载对应软件，是 ntdll/unknown 就更像内存或驱动问题。"
+        },
+        {
+          "title": "修系统文件",
+          "detail": "管理员命令提示符依次跑 sfc /scannow 和 DISM /Online /Cleanup-Image /RestoreHealth，修完重启。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "干净启动排除插件注入",
+          "detail": "msconfig 或任务管理器禁用所有非微软启动项与第三方服务后重启，若崩溃消失，再一半一半地开回来定位。"
+        },
+        {
+          "title": "卸载最近装的软件或更新该程序",
+          "detail": "崩溃从某天开始就往前找那天装了什么、更新了什么，先卸掉验证。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "如果多个不相关程序都在 0xc0000005 上崩，用 mdsched.exe 查内存，别只盯着软件。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "程序崩溃",
+        "0xc0000005",
+        "错误模块",
+        "闪退"
+      ],
+      "tags": [
+        "应用崩溃",
+        "事件日志"
+      ]
+    },
+    {
+      "id": "event-windows-error-reporting-1001",
+      "category": "appcrash",
+      "title": "Windows Error Reporting 1001 崩溃报告已提交",
+      "codes": [
+        "事件 1001 WER",
+        "WER 1001",
+        "Windows Error Reporting 1001",
+        "Windows 错误报告 1001",
+        "Bucket ID",
+        "崩溃报告"
+      ],
+      "severity": "medium",
+      "plain": "崩溃后系统打包了报告，顺手写下了细节。",
+      "meaning": "来源 Windows Error Reporting 的 1001 是上报摘要，里面有 Bucket ID、出错应用和事件名称，蓝屏时还会写 stop code 和 dump 路径。同一个 Bucket 反复出现，说明是同一个可复现的软件 bug；Bucket 每次都不一样，才更像随机硬件问题。",
+      "causes": [
+        "程序崩溃后的自动上报",
+        "蓝屏后的崩溃上报",
+        "驱动崩溃上报",
+        "系统组件异常上报"
+      ],
+      "fixes": [
+        {
+          "title": "看 Bucket ID 是否重复",
+          "detail": "把多条 1001 的事件名称/Bucket 列出来，同一个反复出现就锁定那个程序或驱动，不用再怀疑硬件。"
+        },
+        {
+          "title": "找到并解读 dump",
+          "detail": "蓝屏 dump 一般在 C:\\Windows\\Minidump，用 BlueScreenView 或 WhoCrashed 打开看「可能的原因驱动」。"
+        },
+        {
+          "title": "清掉旧的报告再观察",
+          "detail": "删除 C:\\ProgramData\\Microsoft\\Windows\\WER\\ReportQueue 下的旧报告，方便之后只看到新产生的崩溃。"
+        },
+        {
+          "title": "关掉上报只是少点打扰",
+          "detail": "关闭错误报告不会修任何问题，只减少后台打包上传的卡顿；崩溃本身还得按 1000 的模块名去查。"
+        }
+      ],
+      "keywords": [
+        "崩溃报告",
+        "bucket",
+        "dump",
+        "WER"
+      ],
+      "tags": [
+        "应用崩溃",
+        "事件日志"
+      ]
+    },
+    {
+      "id": "event-application-hang-1002",
+      "category": "appcrash",
+      "title": "Application Hang 1002 程序无响应被挂起",
+      "codes": [
+        "事件 1002",
+        "Event 1002",
+        "Event ID 1002",
+        "1002",
+        "Application Hang 1002",
+        "程序无响应",
+        "应用程序无响应"
+      ],
+      "severity": "medium",
+      "plain": "程序卡住不动了，系统等不下去把它标记为挂起。",
+      "meaning": "1002 表示窗口在约 5 秒内没有处理消息（UI 线程被阻塞），系统把进程标记为 hang，随后可能被结束。和 1000 不同，它通常没有异常代码，代表「死等」：等磁盘、等网络、等锁、等驱动返回。",
+      "causes": [
+        "磁盘 I/O 卡住（坏道或 100% 占用）",
+        "网络请求或共享盘超时",
+        "程序自身死锁",
+        "驱动/DLL 阻塞 UI 线程",
+        "杀软实时扫描卡住大文件"
+      ],
+      "fixes": [
+        {
+          "title": "先看同时段有没有磁盘/网络事件",
+          "detail": "在事件查看器里对齐时间，找 Disk 153/129/51、DNS 1014；有就是资源卡住拖死了程序，而不是程序本身有问题。"
+        },
+        {
+          "title": "查硬盘健康",
+          "detail": "管理员 PowerShell 执行 Get-PhysicalDisk | Get-StorageReliabilityCounter，看温度、重试与磨损指标。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "关掉该程序的自动保存/云同步",
+          "detail": "很多卡死是在自动保存或同步索引时出现的，先关这些功能看是否还卡。"
+        },
+        {
+          "title": "干净启动排除注入",
+          "detail": "禁用第三方启动项与服务后重启复现，确认是否是输入法、录屏、杀软注入导致。"
+        }
+      ],
+      "keywords": [
+        "无响应",
+        "卡死",
+        "hang",
+        "转圈"
+      ],
+      "tags": [
+        "应用崩溃",
+        "事件日志"
+      ]
+    },
+    {
+      "id": "event-scm-7000",
+      "category": "event",
+      "title": "Service Control Manager 7000 服务启动失败",
+      "codes": [
+        "事件 7000",
+        "Event 7000",
+        "Event ID 7000",
+        "7000",
+        "Service Control Manager 7000",
+        "SCM 7000",
+        "服务启动失败"
+      ],
+      "severity": "medium",
+      "plain": "有个后台服务开机时没起来。",
+      "meaning": "7000 表示服务启动时返回了错误，事件里带服务名和错误码：2 表示找不到文件、5 表示拒绝访问、1053 表示服务没有及时响应。大量 7000 同时出现，通常不是服务本身坏了，而是它依赖的服务或被依赖的驱动没起来。",
+      "causes": [
+        "服务对应文件被删除或被杀软隔离",
+        "依赖服务/驱动未启动",
+        "服务账户密码过期或权限不足",
+        "软件卸载残留",
+        "系统组件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先读服务名和错误码",
+          "detail": "事件详情里第二行就是服务名，第三行是错误码；按这两个信息搜，比只看 7000 精确十倍。"
+        },
+        {
+          "title": "手动启动一次看真实报错",
+          "detail": "管理员执行 net start 服务名 或 sc query 服务名，弹出的错误往往比事件日志更具体。",
+          "cmd": "sc query 服务名"
+        },
+        {
+          "title": "查依存关系链",
+          "detail": "services.msc 打开该服务 → 依存关系选项卡，把依赖的服务一个个启动，能找出真正的断点。"
+        },
+        {
+          "title": "修系统文件",
+          "detail": "sfc /scannow 配合 DISM /Online /Cleanup-Image /RestoreHealth，修完重启观察是否还报。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "重装对应软件或驱动",
+          "detail": "文件确实是丢的（错误码 2），重装是最快的路；不确定是哪个软件就用服务名去搜。"
+        }
+      ],
+      "keywords": [
+        "服务启动失败",
+        "7000",
+        "开机报错"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7009",
+      "category": "event",
+      "title": "Service Control Manager 7009 等待服务连接超时",
+      "codes": [
+        "事件 7009",
+        "Event 7009",
+        "Event ID 7009",
+        "7009",
+        "Service Control Manager 7009",
+        "SCM 7009",
+        "服务连接超时",
+        "等待服务连接超时(30000 毫秒)"
+      ],
+      "severity": "medium",
+      "plain": "系统等服务回应，等了 30 秒也没等到。",
+      "meaning": "7009 是「等待服务连接超时 30000 毫秒」：服务进程被拉起来了，但没在规定时间内完成初始化握手。它几乎总发生在开机后一分钟内，说明系统盘 I/O 被抢占或者安全软件拦截了服务启动。",
+      "causes": [
+        "系统盘 I/O 慢或磁盘 100% 占用",
+        "第三方安全软件拦截服务启动",
+        "服务依赖组件未就绪",
+        "服务自身初始化卡死",
+        "磁盘坏道导致读取慢"
+      ],
+      "fixes": [
+        {
+          "title": "看时间点是否集中在开机后一分钟",
+          "detail": "如果是，多半是磁盘抢占；同一时段通常还会有 Disk 153/129 或 Windows 更新任务在跑。"
+        },
+        {
+          "title": "查磁盘占用与健康",
+          "detail": "任务管理器看磁盘队列，再执行 Get-PhysicalDisk | Get-StorageReliabilityCounter 看 SMART。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "临时关第三方杀软验证",
+          "detail": "把实时防护暂停十分钟后重启，7009 消失就说明是安全软件拖慢或拦截。"
+        },
+        {
+          "title": "改延迟启动或加大超时",
+          "detail": "services.msc 把该服务改为「自动（延迟启动）」，避开开机高峰；企业环境可调 ServicesPipeTimeout。"
+        }
+      ],
+      "keywords": [
+        "服务超时",
+        "7009",
+        "开机慢"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7011",
+      "category": "event",
+      "title": "Service Control Manager 7011 服务处理请求超时",
+      "codes": [
+        "事件 7011",
+        "Event 7011",
+        "Event ID 7011",
+        "7011",
+        "Service Control Manager 7011",
+        "SCM 7011",
+        "服务超时 30000"
+      ],
+      "severity": "medium",
+      "plain": "某个服务处理请求超过 30 秒没回话。",
+      "meaning": "7011 表示一个运行中的服务在 30000 毫秒内没有响应控制请求（启动、停止或暂停），比 7009 更偏「运行中卡住」。它经常和 7031 成对出现：先超时，再被系统强制杀掉重启。",
+      "causes": [
+        "服务内部线程死锁",
+        "磁盘或网络 I/O 阻塞",
+        "安全软件挂钩拦截",
+        "服务依赖的数据库/后端不可达",
+        "内存不足频繁换页"
+      ],
+      "fixes": [
+        {
+          "title": "定位服务名并判断是否关键",
+          "detail": "系统自带服务（如 Windows Search、Update）报这条多数可忽略，第三方备份/同步服务报就要处理。"
+        },
+        {
+          "title": "看是否紧跟 7031",
+          "detail": "出现 7011 后跟 7031，说明服务已被强制重启，问题会以「功能时好时坏」的形式表现出来。"
+        },
+        {
+          "title": "查磁盘与内存压力",
+          "detail": "任务管理器看磁盘队列长度和提交内存，资源紧张时服务超时是必然结果，先解决资源问题。"
+        },
+        {
+          "title": "更新该服务所属软件",
+          "detail": "服务卡死多为已修复的 bug，装最新版本比改注册表更有效。"
+        }
+      ],
+      "keywords": [
+        "服务卡住",
+        "7011",
+        "超时"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7023",
+      "category": "event",
+      "title": "Service Control Manager 7023 服务终止并带错误",
+      "codes": [
+        "事件 7023",
+        "Event 7023",
+        "Event ID 7023",
+        "7023",
+        "Service Control Manager 7023",
+        "SCM 7023",
+        "服务因错误而终止"
+      ],
+      "severity": "medium",
+      "plain": "服务运行中自己退出了，还带了个错误码。",
+      "meaning": "7023 表示服务在处理控制请求时以错误结束，事件里给出服务名和错误码。「以错误终止」不一定是崩溃：也可能是日志目录不可写、配置缺失、端口被占用，服务自己主动退出。",
+      "causes": [
+        "配置文件或数据路径缺失",
+        "账户权限不足",
+        "端口被其他程序占用",
+        "依赖组件版本不匹配",
+        "程序内部异常退出"
+      ],
+      "fixes": [
+        {
+          "title": "按服务名找它自己的日志",
+          "detail": "多数第三方服务会在安装目录或系统日志里写更详细的原因，那比 7023 有用。"
+        },
+        {
+          "title": "检查配置路径与权限",
+          "detail": "确认服务账户对数据目录有写权限，路径里没有失效的网络盘符。"
+        },
+        {
+          "title": "查端口占用",
+          "detail": "netstat -ano | findstr 端口号，看是不是被别的进程先占了。",
+          "cmd": "netstat -ano"
+        },
+        {
+          "title": "修复或重装该软件",
+          "detail": "控制面板修复安装，或卸载后重装并用默认路径。"
+        }
+      ],
+      "keywords": [
+        "服务终止",
+        "7023",
+        "退出"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7031",
+      "category": "event",
+      "title": "Service Control Manager 7031 服务意外终止将被重启",
+      "codes": [
+        "事件 7031",
+        "Event 7031",
+        "Event ID 7031",
+        "7031",
+        "Service Control Manager 7031",
+        "SCM 7031",
+        "服务意外终止",
+        "服务已意外终止"
+      ],
+      "severity": "high",
+      "plain": "服务崩了，系统按恢复策略把它重启了一次。",
+      "meaning": "7031 是恢复策略生效的记录：服务非正常退出后，SCM 在设定延迟后重启它。短时间内反复 7031，说明服务陷在「崩溃→重启→再崩溃」的循环里，同一时段通常还有 1000/1001 记录真正的崩溃模块。",
+      "causes": [
+        "服务代码 bug 或内存访问违规",
+        "依赖的驱动崩溃",
+        "安全软件拦截并结束进程",
+        "系统文件损坏",
+        "账户或权限被策略改动"
+      ],
+      "fixes": [
+        {
+          "title": "数一下出现频率",
+          "detail": "同一天出现三次以上，就不是偶发，必须查根因；把服务名记下来再动手。"
+        },
+        {
+          "title": "找同时段的 1000/1001",
+          "detail": "崩溃模块名才是根因，7031 只是结果。"
+        },
+        {
+          "title": "修系统文件",
+          "detail": "sfc /scannow 加 DISM /Online /Cleanup-Image /RestoreHealth，修完重启。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "更新或回滚该软件",
+          "detail": "升级到最新版；如果是更新后才开始的，回滚到上一版本。"
+        },
+        {
+          "title": "抓服务崩溃 dump",
+          "detail": "在注册表 HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps 下为该服务建键并设 DumpType=2，复现后分析 dump。"
+        }
+      ],
+      "keywords": [
+        "服务崩溃",
+        "7031",
+        "重启循环"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7034",
+      "category": "event",
+      "title": "Service Control Manager 7034 服务意外终止（无更多信息）",
+      "codes": [
+        "事件 7034",
+        "Event 7034",
+        "Event ID 7034",
+        "7034",
+        "Service Control Manager 7034",
+        "SCM 7034",
+        "服务意外终止 7034"
+      ],
+      "severity": "high",
+      "plain": "服务莫名停了，系统都不知道为什么。",
+      "meaning": "7034 表示服务意外终止，而且没有可用信息说明原因（常常连错误码都没有）。它比 7031 更黑箱：通常是进程被外部强制结束（杀软、优化工具、资源耗尽）或者崩溃时来不及写日志。",
+      "causes": [
+        "被安全软件或优化工具强制结束",
+        "内存耗尽被系统回收",
+        "驱动级崩溃带走了进程",
+        "服务被手动结束",
+        "系统文件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "查前后有无内存/磁盘告警",
+          "detail": "看是否伴随「Windows 资源耗尽」「低虚拟内存」或 Disk 事件，资源枯竭会让服务被静默干掉。"
+        },
+        {
+          "title": "查杀软隔离与拦截记录",
+          "detail": "打开安全软件的防护日志，看该服务进程是否被判定并处理过。"
+        },
+        {
+          "title": "修系统文件",
+          "detail": "sfc /scannow 与 DISM 修复后重启。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "给该服务开 LocalDumps",
+          "detail": "注册表 LocalDumps 配好后，下次终止会留下 dump，用 WinDbg 看退出原因。"
+        },
+        {
+          "title": "更新软件或换掉它",
+          "detail": "反复 7034 且无任何线索的旧软件，通常换新版或换同类工具最省事。"
+        }
+      ],
+      "keywords": [
+        "服务停止",
+        "7034",
+        "莫名退出"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-scm-7043",
+      "category": "event",
+      "title": "Service Control Manager 7043 服务没有按请求关闭",
+      "codes": [
+        "事件 7043",
+        "Event 7043",
+        "Event ID 7043",
+        "7043",
+        "Service Control Manager 7043",
+        "SCM 7043",
+        "关机慢",
+        "服务未按请求关闭"
+      ],
+      "severity": "medium",
+      "plain": "关机时某个服务不听话，没按时退出。",
+      "meaning": "7043 出现在关机或重启流程里，表示服务的关闭控制请求没有被正常处理，系统只能强杀它。单条无所谓，多了就会明显拖慢关机，是「关机转圈很久」最常见的原因之一。",
+      "causes": [
+        "服务线程卡在 I/O 上",
+        "驱动不响应关闭通知",
+        "第三方软件挂钩关机流程",
+        "磁盘慢导致写不完",
+        "服务本身设计不良"
+      ],
+      "fixes": [
+        {
+          "title": "确认是否集中在关机时段",
+          "detail": "把 7043 按时间排序，若全在关机前后 2 分钟内，就是关机阻塞问题。"
+        },
+        {
+          "title": "找出反复被点名的服务",
+          "detail": "同一个服务名出现多次，就去 services.msc 把它改成手动启动，或更新对应软件。"
+        },
+        {
+          "title": "关机前手动停掉它验证",
+          "detail": "管理员执行 net stop 服务名 再关机，如果关机立刻变快就锁定目标。",
+          "cmd": "net stop 服务名"
+        },
+        {
+          "title": "关掉「快速启动」看真实耗时",
+          "detail": "powercfg /h off 后关机走完整流程，问题会更明显也更好复现。",
+          "cmd": "powercfg /h off"
+        }
+      ],
+      "keywords": [
+        "关机慢",
+        "7043",
+        "卡在关机"
+      ],
+      "tags": [
+        "事件日志",
+        "服务"
+      ]
+    },
+    {
+      "id": "event-dcom-10010",
+      "category": "event",
+      "title": "DistributedCOM 10010 组件未在超时内注册",
+      "codes": [
+        "事件 10010",
+        "Event 10010",
+        "Event ID 10010",
+        "10010",
+        "DistributedCOM 10010",
+        "DCOM 10010",
+        "服务器未在规定时间内注册",
+        "CLSID 未注册"
+      ],
+      "severity": "low",
+      "plain": "某个组件没在 100 秒内自报家门，被系统放弃了。",
+      "meaning": "10010 表示 DCOM 服务端没有在超时时间内向 SCM 注册（服务器 {CLSID} 未注册）。绝大多数情况无实际影响，属于「某软件的服务启动慢」。只有当它和具体功能故障（打印、扫描、Office 加载项、相机）同时出现时才需要处理。",
+      "causes": [
+        "组件所在服务启动慢或未启动",
+        "第三方软件卸载残留",
+        "系统盘 I/O 慢",
+        "组件运行账户权限不足",
+        "组件已被移除但仍有调用"
+      ],
+      "fixes": [
+        {
+          "title": "先用 CLSID 查出是哪个程序",
+          "detail": "把事件里的 CLSID 拿到注册表 HKEY_CLASSES_ROOT\\CLSID 下查，看它对应哪个 exe/dll，就知道是谁在报。"
+        },
+        {
+          "title": "没有功能异常就忽略",
+          "detail": "系统自带的 ShellServiceHost、PrintWorkflow 之类经常报 10010，不影响使用。"
+        },
+        {
+          "title": "修复或卸载对应软件",
+          "detail": "确认是第三方软件后，先用其安装包的修复功能，不行就卸载重装。"
+        },
+        {
+          "title": "查开机磁盘占用",
+          "detail": "开机后 3 分钟内磁盘 100% 会普遍拖慢组件注册，先解决磁盘问题这类事件会一起消失。"
+        }
+      ],
+      "keywords": [
+        "DCOM",
+        "10010",
+        "CLSID",
+        "组件"
+      ],
+      "tags": [
+        "事件日志",
+        "组件服务"
+      ]
+    },
+    {
+      "id": "event-dcom-10016",
+      "category": "event",
+      "title": "DistributedCOM 10016 权限不足（常见噪音）",
+      "codes": [
+        "事件 10016",
+        "Event 10016",
+        "Event ID 10016",
+        "10016",
+        "DistributedCOM 10016",
+        "DCOM 10016",
+        "权限不足 10016",
+        "机器默认权限"
+      ],
+      "severity": "low",
+      "plain": "某程序想用系统组件但权限不够，多半可以不管。",
+      "meaning": "10016 是「机器默认权限」不允许某账户访问某 COM 组件，事件里给出 CLSID/APPID 和缺失的权限（本地启动、本地激活等）。Windows 自己的 RuntimeBroker、PerAppRuntimeBroker 天天报这条，属于已知噪音。",
+      "causes": [
+        "组件 ACL 未授予当前账户本地启动/激活权限",
+        "第三方软件注册组件时权限写错",
+        "系统默认安全策略",
+        "软件残留组件被调用",
+        "非管理员权限下运行"
+      ],
+      "fixes": [
+        {
+          "title": "先确认有没有实际故障",
+          "detail": "功能一切正常就别改。改 ACL 弄错反而会引入新问题。"
+        },
+        {
+          "title": "按 CLSID 用 dcomcnfg 授权",
+          "detail": "运行 dcomcnfg → 组件服务 → 计算机 → 我的电脑 → DCOM 配置，找到对应组件，在「安全」里给当前用户本地启动/激活权限。"
+        },
+        {
+          "title": "不要直接改注册表 ACL 所有权",
+          "detail": "网上教程常让你夺取 HKCR\\CLSID 键的所有权，风险高收益低；优先从组件服务界面授权。"
+        },
+        {
+          "title": "卸载可疑第三方软件",
+          "detail": "如果 10016 从某软件安装后开始刷屏，卸载它是最干净的解法。"
+        }
+      ],
+      "keywords": [
+        "权限",
+        "10016",
+        "噪音",
+        "DCOM"
+      ],
+      "tags": [
+        "事件日志",
+        "组件服务"
+      ]
+    },
+    {
+      "id": "event-disk-7",
+      "category": "event",
+      "title": "Disk 7 磁盘设备有坏块",
+      "codes": [
+        "事件 7",
+        "Event 7",
+        "Event ID 7",
+        "7",
+        "Disk 7",
+        "磁盘 7",
+        "设备有坏块",
+        "bad block",
+        "坏块"
+      ],
+      "severity": "high",
+      "plain": "硬盘上有扇区读不出来了，数据已经受威胁。",
+      "meaning": "来源 Disk 的 7 表示设备上检测到坏块（bad block）。单条可能是偶发校验失败，但它是 SMART 之外最直接的物理损伤证据；和 51/153/129 一起出现，基本可以判定这块盘要换了。",
+      "causes": [
+        "盘片或闪存介质物理损伤",
+        "磁头老化",
+        "供电不稳导致写入中断",
+        "SATA 线/接口接触不良",
+        "SSD 主控或颗粒寿命将尽"
+      ],
+      "fixes": [
+        {
+          "title": "立刻备份重要数据",
+          "detail": "优先级最高，别再等「看看会不会自己好」。先把文档、照片、代码拷到另一块盘或云上。"
+        },
+        {
+          "title": "查 SMART 与可靠性计数",
+          "detail": "管理员 PowerShell 执行 Get-PhysicalDisk | Get-StorageReliabilityCounter，重点看重试、读取错误、磨损与温度。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "跑表面检测",
+          "detail": "chkdsk C: /f /r 会扫描并尝试重映射坏扇区；机械盘可能要跑几小时，别中途断电。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "换线换口排除接触问题",
+          "detail": "换一根 SATA 数据线、换主板另一个 SATA 口，M.2 固态换插槽重插。"
+        },
+        {
+          "title": "保修期内直接换盘",
+          "detail": "坏块数只增不减，重映射只是拖时间；有保修就报修，没保修直接换新并做数据迁移。"
+        }
+      ],
+      "keywords": [
+        "坏块",
+        "硬盘",
+        "数据安全",
+        "坏道"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-11",
+      "category": "event",
+      "title": "Disk 11 磁盘控制器错误",
+      "codes": [
+        "事件 11",
+        "Event 11",
+        "Event ID 11",
+        "11",
+        "Disk 11",
+        "磁盘 11",
+        "控制器错误",
+        "The driver detected a controller error"
+      ],
+      "severity": "high",
+      "plain": "系统和硬盘之间的通信通道出错了。",
+      "meaning": "11 表示驱动在磁盘控制器上检测到错误，通常发生在读写命令超时或链路被重置时。它偏「连接层」：线材、接口、供电、主控固件都可能，也可能是盘要掉的前兆。",
+      "causes": [
+        "SATA 或电源线接触不良",
+        "主板接口/控制器故障",
+        "硬盘固件 bug",
+        "SSD 掉盘前兆",
+        "电源供电不稳"
+      ],
+      "fixes": [
+        {
+          "title": "先换线换口",
+          "detail": "成本最低的一步：换 SATA 数据线、换主板接口、重插 M.2，很多 11 就此消失。"
+        },
+        {
+          "title": "查 SMART 和固件版本",
+          "detail": "用 CrystalDiskInfo 或厂商工具看健康度，并升级到最新固件。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "更新芯片组与存储驱动",
+          "detail": "装主板厂商的芯片组驱动（Intel RST / AMD 芯片组），别只依赖系统自带驱动。"
+        },
+        {
+          "title": "备份并考虑换盘",
+          "detail": "11 反复出现且伴随卡顿时，先迁数据再换盘，别等到彻底不识别。"
+        },
+        {
+          "title": "检查电源供电",
+          "detail": "多盘位机器注意 SATA 供电分线是否过载，必要时换电源。"
+        }
+      ],
+      "keywords": [
+        "控制器错误",
+        "掉盘",
+        "11",
+        "硬盘不识别"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-51",
+      "category": "event",
+      "title": "Disk 51 分页操作时发生错误",
+      "codes": [
+        "事件 51",
+        "Event 51",
+        "Event ID 51",
+        "51",
+        "Disk 51",
+        "磁盘 51",
+        "分页操作错误",
+        "paging error",
+        "写入失败"
+      ],
+      "severity": "high",
+      "plain": "系统往硬盘写数据时失败了，那次写入丢了。",
+      "meaning": "51 表示在分页操作（读写页面文件或缓存数据）期间设备报错，表现为某次写盘丢失。它常与 7/153 一起出现；如果频繁出现还伴随程序崩溃、文件损坏，就是磁盘或链路不稳的强信号。",
+      "causes": [
+        "磁盘坏道导致写入失败",
+        "SATA 线或供电不稳",
+        "SSD 掉盘或主控异常",
+        "存储驱动/固件问题",
+        "内存不稳导致数据校验失败"
+      ],
+      "fixes": [
+        {
+          "title": "立即备份",
+          "detail": "51 意味着已经有写入丢失，先把不可再生的数据拷走，再谈修。"
+        },
+        {
+          "title": "查磁盘健康",
+          "detail": "Get-PhysicalDisk | Get-StorageReliabilityCounter 看错误计数与温度，再配合厂商工具做长检测。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "修文件系统错误",
+          "detail": "chkdsk C: /f /r，系统盘需要计划在下次重启执行。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "换线换口并更新固件",
+          "detail": "数据线和主板接口对调，SSD 升固件，能排除大量链路层问题。"
+        },
+        {
+          "title": "顺手查内存",
+          "detail": "内存不稳会让写下去的数据校验失败，用 mdsched.exe 排除。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "写入失败",
+        "51",
+        "数据丢失",
+        "分页错误"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-55",
+      "category": "event",
+      "title": "Disk 55 文件系统结构损坏",
+      "codes": [
+        "事件 55",
+        "Event 55",
+        "Event ID 55",
+        "55",
+        "Disk 55",
+        "NTFS 55",
+        "文件系统结构已损坏且无法使用",
+        "corruption",
+        "文件系统损坏"
+      ],
+      "severity": "critical",
+      "plain": "这个盘的文件系统索引坏了，盘可能打不开。",
+      "meaning": "55 表示 NTFS 检测到文件系统结构损坏且无法继续使用，通常是 MFT/索引等元数据被破坏。它比「需要跑一次 chkdsk」严重一级：如果发生在系统盘，可能直接导致开机进恢复环境或蓝屏。",
+      "causes": [
+        "意外断电时正在写入元数据",
+        "磁盘坏道",
+        "SSD 掉盘",
+        "内存不稳写坏数据",
+        "第三方分区/加密/清理工具或存储驱动 bug"
+      ],
+      "fixes": [
+        {
+          "title": "先停手，别往这块盘写新数据",
+          "detail": "继续使用会让可恢复的元数据被覆盖；数据重要的话先做只读镜像（ddrescue / 厂商克隆工具）。"
+        },
+        {
+          "title": "计划执行 chkdsk",
+          "detail": "非系统盘直接 chkdsk X: /f /r；系统盘用 chkdsk C: /f /r 并同意下次重启执行。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "做 SMART 长检测",
+          "detail": "用厂商工具（Samsung Magician、SeaTools、CrystalDiskInfo）跑长自检，确认是逻辑损坏还是盘体损坏。"
+        },
+        {
+          "title": "数据优先，先镜像再修",
+          "detail": "先整盘镜像到健康盘，再在镜像上做修复尝试，原始盘保持只读。"
+        },
+        {
+          "title": "反复出现就换盘",
+          "detail": "修好后短期又报 55，说明介质本身不可靠，换盘比反复修复划算。"
+        }
+      ],
+      "keywords": [
+        "文件系统损坏",
+        "55",
+        "chkdsk",
+        "盘打不开"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-98",
+      "category": "event",
+      "title": "Disk 98 卷需要脱机做完整检查",
+      "codes": [
+        "事件 98",
+        "Event 98",
+        "Event ID 98",
+        "98",
+        "Disk 98",
+        "磁盘 98",
+        "needs to be taken offline to perform a Full Chkdsk",
+        "卷需要脱机检查"
+      ],
+      "severity": "high",
+      "plain": "系统说这个卷毛病不少，得脱机做一次完整检查。",
+      "meaning": "98 表示卷上存在需要「脱机 + 完整 chkdsk」才能处理的错误，系统自己在线修复已经搞不定了。它通常跟在 55 或大量 153 之后出现，说明损坏范围较大。",
+      "causes": [
+        "文件系统元数据损坏",
+        "坏道扩散",
+        "SSD 掉盘后状态不一致",
+        "断电时写坏数据",
+        "驱动或固件异常"
+      ],
+      "fixes": [
+        {
+          "title": "先备份能读到的数据",
+          "detail": "趁还能挂载，把重要文件拷出来；脱机检查过程中有可能进一步丢数据。"
+        },
+        {
+          "title": "安排脱机完整检查",
+          "detail": "chkdsk C: /f /r 同意重启执行，或从 WinRE 里对目标卷运行；机械盘可能数小时。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "查 SMART 确认盘体状态",
+          "detail": "Get-PhysicalDisk | Get-StorageReliabilityCounter 看重试与错误计数是否在涨。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "检查供电与线材",
+          "detail": "换 SATA 线与电源分线，排除写入过程中掉压导致的元数据损坏。"
+        },
+        {
+          "title": "修完仍报就换盘",
+          "detail": "同一卷反复要求脱机检查，说明介质不可靠，别再指望软件修复。"
+        }
+      ],
+      "keywords": [
+        "脱机检查",
+        "98",
+        "卷损坏",
+        "chkdsk"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-129",
+      "category": "event",
+      "title": "Disk 129 设备被重置（Reset to device）",
+      "codes": [
+        "事件 129",
+        "Event 129",
+        "Event ID 129",
+        "129",
+        "Disk 129",
+        "storport 129",
+        "Reset to device",
+        "重置设备",
+        "Reset to device was issued"
+      ],
+      "severity": "high",
+      "plain": "硬盘卡住没响应，系统把它强制重置了一次。",
+      "meaning": "129 表示 Storport 对磁盘设备发出了重置（Reset to device, \\Device\\RaidPortX, was issued）。出现它说明磁盘在规定时间内没完成命令、链路被迫重启，这是「掉盘卡死几秒」最典型的日志证据。",
+      "causes": [
+        "SSD/HDD 固件卡死",
+        "SATA 线或供电不稳",
+        "主板存储控制器问题",
+        "存储驱动不兼容",
+        "硬盘过热降速"
+      ],
+      "fixes": [
+        {
+          "title": "确认是否伴随系统卡顿几秒",
+          "detail": "如果 129 的时间点和「鼠标卡住、声音停顿」对得上，就确认是存储链路问题。"
+        },
+        {
+          "title": "更新固件与存储驱动",
+          "detail": "SSD 升固件，主板装官方芯片组/存储驱动，这一步能解决相当比例的 129。"
+        },
+        {
+          "title": "换线换槽位",
+          "detail": "SATA 换线换口，M.2 换插槽；本子上确认没装歪、散热贴到位。"
+        },
+        {
+          "title": "关掉链路电源管理",
+          "detail": "电源选项里把「AHCI Link Power Management」设为 Active，避免深度省电唤醒失败。"
+        },
+        {
+          "title": "换盘",
+          "detail": "排除线材和驱动后仍反复 129，基本是盘本体问题。"
+        }
+      ],
+      "keywords": [
+        "掉盘",
+        "重置",
+        "129",
+        "卡顿"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-disk-153",
+      "category": "event",
+      "title": "Disk 153 I/O 操作被重试",
+      "codes": [
+        "事件 153",
+        "Event 153",
+        "Event ID 153",
+        "153",
+        "Disk 153",
+        "磁盘 153",
+        "IO 操作重试",
+        "was retried",
+        "重试"
+      ],
+      "severity": "high",
+      "plain": "有一次读写失败了，系统重试才成功。",
+      "meaning": "153 表示对某个逻辑块地址（LBA）的 I/O 操作失败后被重试。重试成功说明数据还在，但盘已经开始「吃力」：这是弱坏道、线材劣化、SSD 颗粒老化的早期信号。",
+      "causes": [
+        "扇区读取困难或弱坏道",
+        "SATA 线劣化",
+        "供电不稳",
+        "SSD 颗粒寿命将尽",
+        "驱动超时设置过紧"
+      ],
+      "fixes": [
+        {
+          "title": "备份并迁移重要数据",
+          "detail": "153 是预警而不是判决，趁现在把数据挪到健康盘最稳。"
+        },
+        {
+          "title": "查重试与坏块计数",
+          "detail": "Get-PhysicalDisk | Get-StorageReliabilityCounter 观察计数是否持续增长。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "换线换口",
+          "detail": "一根劣质 SATA 线就能刷出成片 153，先换线再谈换盘。"
+        },
+        {
+          "title": "标记坏扇区",
+          "detail": "chkdsk C: /f /r 让文件系统避开问题区域。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "频繁出现就换盘",
+          "detail": "每天几十条 153 说明介质在快速退化，别等它彻底掉盘。"
+        }
+      ],
+      "keywords": [
+        "重试",
+        "坏道",
+        "153",
+        "读取错误"
+      ],
+      "tags": [
+        "事件日志",
+        "存储"
+      ]
+    },
+    {
+      "id": "event-nvlddmkm-13-14",
+      "category": "event",
+      "title": "nvlddmkm 13/14 显卡驱动记录错误",
+      "codes": [
+        "事件 13",
+        "事件 14",
+        "Event 13",
+        "Event 14",
+        "Event ID 13",
+        "13",
+        "14",
+        "nvlddmkm 13",
+        "nvlddmkm 14",
+        "nvlddmkm",
+        "NVIDIA 显卡驱动错误"
+      ],
+      "severity": "high",
+      "plain": "NVIDIA 显卡驱动自己记了一笔错误。",
+      "meaning": "来源 nvlddmkm 的 13/14 是显示驱动内部的错误记录，本身不给完整原因，但几乎总伴随 TDR（Display 4101）、黑屏一闪、游戏崩溃或蓝屏。它的出现频率就是判断显卡驱动稳不稳的直接指标。",
+      "causes": [
+        "驱动版本 bug 或不兼容",
+        "显卡超频/降压过度",
+        "显存或 GPU 过热",
+        "PCIe 链路不稳或供电不足",
+        "电源瞬时功率不够"
+      ],
+      "fixes": [
+        {
+          "title": "用 DDU 干净重装驱动",
+          "detail": "安全模式跑 DDU 清除后，装 NVIDIA 官方上一稳定版或 Studio 驱动，别用第三方打包版。"
+        },
+        {
+          "title": "恢复默认频率与电压",
+          "detail": "关掉 MSI Afterburner 的超频/降压曲线，用默认值观察一周。"
+        },
+        {
+          "title": "看温度与功耗",
+          "detail": "用 HWiNFO 记录 GPU 温度、热点温度和 12V 输入，过热或掉压都会刷出这两条。"
+        },
+        {
+          "title": "检查供电与插槽",
+          "detail": "确认 8pin/16pin 插到底、不用劣质转接线；有条件换 PCIe 插槽或去掉延长线。"
+        },
+        {
+          "title": "反复蓝屏就分析 dump",
+          "detail": "dump 里出现 nvlddmkm.sys 就是驱动侧问题，可用 BlueScreenView 确认后回滚版本。"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "驱动",
+        "nvlddmkm",
+        "黑屏"
+      ],
+      "tags": [
+        "事件日志",
+        "显卡"
+      ]
+    },
+    {
+      "id": "event-display-4101",
+      "category": "event",
+      "title": "Display 4101 显示驱动停止响应已恢复（TDR）",
+      "codes": [
+        "事件 4101",
+        "Event 4101",
+        "Event ID 4101",
+        "4101",
+        "Display 4101",
+        "Display 4101 TDR",
+        "TDR",
+        "显示驱动停止响应",
+        "显示驱动已停止响应并且已恢复",
+        "display driver stopped responding and has recovered",
+        "nvlddmkm 已停止响应"
+      ],
+      "severity": "high",
+      "plain": "显卡驱动卡死了，系统把它重启，屏幕黑一下又好了。",
+      "meaning": "4101 是 TDR（Timeout Detection and Recovery）的结果：GPU 在约 2 秒内没完成命令，系统重置显示驱动并把画面抢回来。所以现象是黑屏闪一下、任务栏闪一下、游戏掉帧或直接退出。它防止了蓝屏，但每次 TDR 都说明 GPU 侧有阻塞。",
+      "causes": [
+        "显卡驱动 bug 或版本不兼容",
+        "显卡超频/降压过度导致算错",
+        "GPU 过热或供电瞬断",
+        "显存故障",
+        "浏览器/游戏硬件加速冲突"
+      ],
+      "fixes": [
+        {
+          "title": "先关硬件加速验证",
+          "detail": "浏览器、Discord、播放器、Office 都关掉硬件加速；如果黑屏闪一下就此消失，就是加速路径的问题。"
+        },
+        {
+          "title": "DDU 干净重装驱动",
+          "detail": "安全模式清除后装官方稳定版，别叠加装多个驱动包。"
+        },
+        {
+          "title": "恢复默认频率/电压",
+          "detail": "关超频、关 undervolt，笔记本再关厂商的性能模式试试。"
+        },
+        {
+          "title": "查温度、供电与显存",
+          "detail": "HWiNFO 看热点温度，跑一次显存测试（OCCT/显存测试工具）排除显存问题。"
+        },
+        {
+          "title": "确认 TdrDelay 是否被改过",
+          "detail": "读一下注册表里的 TdrDelay/TdrLevel；调大延迟只是掩盖症状，排查完应恢复默认。",
+          "cmd": "Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers'"
+        }
+      ],
+      "keywords": [
+        "黑屏闪一下",
+        "TDR",
+        "显卡",
+        "4101"
+      ],
+      "tags": [
+        "事件日志",
+        "显卡"
+      ]
+    },
+    {
+      "id": "event-kernel-boot-29",
+      "category": "event",
+      "title": "Kernel-Boot 29 快速启动/休眠恢复失败",
+      "codes": [
+        "事件 29",
+        "Event 29",
+        "Event ID 29",
+        "29",
+        "Kernel-Boot 29",
+        "快速启动失败",
+        "failed fast startup",
+        "hiberfil 损坏"
+      ],
+      "severity": "medium",
+      "plain": "快速启动这次没成功，系统改成完整开机流程。",
+      "meaning": "来源 Kernel-Boot 的 29 表示快速启动（或从休眠恢复）在读取休眠文件时失败，事件里带 0xC00000xx 状态码，系统随后回退到冷启动。表现出来就是「开机有时快有时慢」，关掉快速启动后这条会消失。",
+      "causes": [
+        "hiberfil.sys 损坏或状态不一致",
+        "快速启动与部分驱动/双系统冲突",
+        "上次关机没写完休眠文件",
+        "磁盘写入失败",
+        "系统更新后休眠状态不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "关掉快速启动",
+          "detail": "管理员执行 powercfg /h off，重启一次；开机慢一点但状态更可靠，也方便排查真问题。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "重建休眠文件",
+          "detail": "powercfg /h off 后再 powercfg /h on，让系统重新生成 hiberfil.sys。",
+          "cmd": "powercfg /h on"
+        },
+        {
+          "title": "查是否双系统或加密分区",
+          "detail": "双系统共用休眠文件、BitLocker 与快速启动混用都会导致恢复失败，建议直接禁用快速启动。"
+        },
+        {
+          "title": "查磁盘写入类事件",
+          "detail": "同时段有 Disk 51/153，说明是写盘失败导致的，先解决存储问题。"
+        }
+      ],
+      "keywords": [
+        "快速启动",
+        "开机慢",
+        "29",
+        "休眠"
+      ],
+      "tags": [
+        "事件日志",
+        "启动"
+      ]
+    },
+    {
+      "id": "event-kernel-processor-power-37",
+      "category": "event",
+      "title": "Kernel-Processor-Power 37 处理器被固件限速",
+      "codes": [
+        "事件 37",
+        "Event 37",
+        "Event ID 37",
+        "37",
+        "Kernel-Processor-Power 37",
+        "处理器速度受固件限制",
+        "processor speed limited by firmware",
+        "CPU 锁频",
+        "降频"
+      ],
+      "severity": "high",
+      "plain": "CPU 被主板固件按住了，速度上不去。",
+      "meaning": "37 表示处理器性能状态被固件（BIOS/EC）限制，事件会指出具体是哪个处理器和原因。它是「插着电也慢、频率锁在 0.4~0.8GHz」这类问题的关键证据，本质是供电或散热被判定不足。",
+      "causes": [
+        "电源适配器功率不足或非原装",
+        "电池故障/EC 判定供电不足",
+        "过热触发保护",
+        "BIOS 电源策略或限速设置",
+        "主板 VRM 供电异常"
+      ],
+      "fixes": [
+        {
+          "title": "换回原装适配器并检查接口",
+          "detail": "很多轻薄本用 65W 头插 90W 机器就会锁频；确认适配器型号、接口是否松动发热。"
+        },
+        {
+          "title": "查电池健康与识别状态",
+          "detail": "powercfg /batteryreport 生成报告看设计容量与实际容量，电池报「未检测到」也会触发限速。",
+          "cmd": "powercfg /batteryreport"
+        },
+        {
+          "title": "监控温度与实时频率",
+          "detail": "任务管理器性能页或 HWiNFO 看频率是否长期贴地板、温度是否异常高，区分是热保护还是供电保护。"
+        },
+        {
+          "title": "更新 BIOS 并恢复默认",
+          "detail": "刷最新 BIOS，Load Defaults，关掉厂商的省电/静音模式再测。"
+        },
+        {
+          "title": "主板供电问题需送修",
+          "detail": "换适配器和电池后仍锁频，多为 VRM 或 EC 故障，走保修。"
+        }
+      ],
+      "keywords": [
+        "降频",
+        "锁频",
+        "CPU 变慢",
+        "37",
+        "0.8GHz"
+      ],
+      "tags": [
+        "事件日志",
+        "CPU"
+      ]
+    },
+    {
+      "id": "event-bugcheck-1001",
+      "category": "event",
+      "title": "BugCheck 1001 蓝屏（含 stop code）",
+      "codes": [
+        "事件 1001",
+        "Event 1001",
+        "Event ID 1001",
+        "1001",
+        "BugCheck 1001",
+        "BugCheck",
+        "蓝屏 1001",
+        "stop code",
+        "蓝屏代码"
+      ],
+      "severity": "critical",
+      "plain": "系统蓝屏了，这条记录了蓝屏代码和 dump 位置。",
+      "meaning": "来源 BugCheck 的 1001 是蓝屏的尸检报告：包含 bugcheck code 和 dump 文件路径。0x0000009F/0xA0 多与电源管理和驱动有关，0x000000D1 是驱动访问了错误内存，0x0000001E 是内核异常，0x00000124 是硬件错误（去看 WHEA 18）。",
+      "causes": [
+        "驱动错误（占大多数）",
+        "内存条故障",
+        "存储驱动或硬盘问题",
+        "电源管理不兼容（睡眠/唤醒）",
+        "超频或供电不稳"
+      ],
+      "fixes": [
+        {
+          "title": "先抄下 stop code",
+          "detail": "蓝屏画面底部或事件详情里都有 0x000000XX，用这个码去查，比说「我蓝屏了」有用一百倍。"
+        },
+        {
+          "title": "读 dump 找可疑驱动",
+          "detail": "dump 在 C:\\Windows\\Minidump，用 BlueScreenView 或 WhoCrashed 打开，看它点名的 .sys 文件。"
+        },
+        {
+          "title": "让蓝屏停住别自动重启，并导出最近蓝屏清单",
+          "detail": "先取消「自动重新启动」，下次蓝屏能看清画面；再用命令把最近 5 条 1001 的 stop code 直接打出来对照。",
+          "cmd": "wevtutil qe System /q:\"*[System[(EventID=1001)]]\" /f:text /c:5"
+        },
+        {
+          "title": "跑内存检测与系统文件修复",
+          "detail": "mdsched.exe 查内存，sfc /scannow 修系统文件，这两步覆盖了大量无明确原因的蓝屏。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "按 stop code 更新对应驱动",
+          "detail": "存储类查 SATA/NVMe 驱动，网络类查网卡驱动，显卡类回滚显卡驱动。"
+        }
+      ],
+      "keywords": [
+        "蓝屏",
+        "minidump",
+        "stop code",
+        "0x000000"
+      ],
+      "tags": [
+        "事件日志",
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "event-windowsupdateclient-20",
+      "category": "event",
+      "title": "WindowsUpdateClient 20 更新安装失败",
+      "codes": [
+        "事件 20",
+        "Event 20",
+        "Event ID 20",
+        "20",
+        "WindowsUpdateClient 20",
+        "更新安装失败"
+      ],
+      "severity": "medium",
+      "plain": "某个 Windows 更新装失败了，系统还会反复重试。",
+      "meaning": "来源 WindowsUpdateClient 的 20 表示更新安装失败，事件里带 KB 号和 HRESULT：0x80070005 是权限，0x8007000E 是内存，0x800F0922 多为系统保留分区空间不足。因为会自动重试，表现就是「每次开机都在装同一个更新然后回滚」。",
+      "causes": [
+        "组件存储或恢复分区空间不足",
+        "系统文件损坏",
+        "第三方优化工具改动权限",
+        "驱动不兼容导致安装中止",
+        "网络中断使安装包不完整"
+      ],
+      "fixes": [
+        {
+          "title": "先腾空间",
+          "detail": "确保 C 盘剩余 20GB 以上，并清理 WinSxS 之外的临时文件；0x800F0922 往往是恢复分区太小。"
+        },
+        {
+          "title": "修组件存储与系统文件",
+          "detail": "管理员依次执行 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow，完成后重启。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "重置更新缓存",
+          "detail": "停 wuauserv 与 bits 服务，清空 C:\\Windows\\SoftwareDistribution\\Download 后再启动服务重试。",
+          "cmd": "net stop wuauserv"
+        },
+        {
+          "title": "手动下载该 KB 安装",
+          "detail": "从 Microsoft 更新目录搜 KB 号，下载对应架构的 msu 单独安装，能绕过更新客户端的问题。"
+        },
+        {
+          "title": "临时暂停更新",
+          "detail": "暂时暂停 7 天避免反复失败占资源，等修好组件存储再装。"
+        }
+      ],
+      "keywords": [
+        "Windows 更新",
+        "安装失败",
+        "回滚",
+        "KB"
+      ],
+      "tags": [
+        "事件日志",
+        "更新"
+      ]
+    },
+    {
+      "id": "event-windowsupdateclient-19",
+      "category": "event",
+      "title": "WindowsUpdateClient 19 更新安装成功",
+      "codes": [
+        "事件 19 更新",
+        "WindowsUpdateClient 19",
+        "更新安装成功",
+        "KB 安装成功",
+        "事件 19 成功"
+      ],
+      "severity": "low",
+      "plain": "某个更新装成功了，属于正常记录。",
+      "meaning": "19 表示更新安装成功，并带 KB 编号。它的工程价值是当时间锚点：如果某个问题正好从某次 19 之后开始出现，优先怀疑那次更新；和 20（安装失败）对照，还能看出是不是同一个 KB 在反复失败重试。",
+      "causes": [
+        "正常的功能或累积更新成功",
+        "驱动通过 Windows Update 更新成功",
+        "安全情报更新成功"
+      ],
+      "fixes": [
+        {
+          "title": "记录时间用于对照问题起点",
+          "detail": "把最近几次 19 的时间与出问题的时间对齐，能快速锁定可疑 KB。"
+        },
+        {
+          "title": "可疑就卸载该 KB",
+          "detail": "设置 → Windows 更新 → 更新历史 → 卸载更新，或执行 wusa /uninstall /kb:编号。",
+          "cmd": "wusa /uninstall /kb:KB_NUMBER"
+        },
+        {
+          "title": "暂停更新做对照实验",
+          "detail": "暂停更新一周，确认问题不再出现后再恢复，以此验证因果。"
+        }
+      ],
+      "keywords": [
+        "更新成功",
+        "KB",
+        "时间锚点",
+        "19"
+      ],
+      "tags": [
+        "事件日志",
+        "更新"
+      ]
+    },
+    {
+      "id": "appcrash-store-0x80073cf9",
+      "category": "appcrash",
+      "title": "Store 0x80073CF9 应用安装/更新失败",
+      "codes": [
+        "0x80073CF9",
+        "80073CF9",
+        "Store 0x80073CF9",
+        "应用商店安装失败",
+        "AppX 部署失败",
+        "DEPLOYMENT_REGISTRATION_FAILED"
+      ],
+      "severity": "medium",
+      "plain": "应用商店里的软件装不上，报的就是这个码。",
+      "meaning": "0x80073CF9 属于 AppX 部署错误（注册/安装阶段失败），通常是包状态或注册信息不一致：上次安装被中断留下残留、WindowsApps 目录权限乱、系统盘空间不足，或 Microsoft Store 缓存损坏。",
+      "causes": [
+        "Store 缓存损坏",
+        "WindowsApps 目录权限异常",
+        "系统盘空间不足",
+        "上次安装中断残留",
+        "系统组件/AppX 状态损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先重置 Store 缓存",
+          "detail": "运行 wsreset，等窗口自动关闭后再试一次安装。",
+          "cmd": "wsreset"
+        },
+        {
+          "title": "修系统组件",
+          "detail": "DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow，重启后重试。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "检查空间与 WindowsApps 权限",
+          "detail": "C 盘留够空间，并确认该目录的所有者是 SYSTEM、 TrustedInstaller 未被改成普通用户。"
+        },
+        {
+          "title": "重新注册 Store",
+          "detail": "管理员 PowerShell 执行 Get-AppxPackage -AllUsers Microsoft.WindowsStore | Foreach {Add-AppxPackage -DisableDevelopmentMode -Register \"$($_.InstallLocation)\\AppxManifest.xml\"}。",
+          "cmd": "Get-AppxPackage -AllUsers Microsoft.WindowsStore | Foreach {Add-AppxPackage -DisableDevelopmentMode -Register \"$($_.InstallLocation)\\AppxManifest.xml\"}"
+        },
+        {
+          "title": "新建用户账户验证",
+          "detail": "新账户里能装就说明原账户配置文件损坏，把数据迁过去比修更快。"
+        }
+      ],
+      "keywords": [
+        "应用商店",
+        "安装失败",
+        "0x80073CF9",
+        "wsreset"
+      ],
+      "tags": [
+        "应用崩溃",
+        "应用商店"
+      ]
+    },
+    {
+      "id": "event-whea-logger-17",
+      "category": "event",
+      "title": "WHEA-Logger 17 已纠正的硬件错误",
+      "codes": [
+        "事件 17",
+        "Event 17",
+        "Event ID 17",
+        "17",
+        "WHEA-Logger 17",
+        "WHEA 17",
+        "已纠正的硬件错误",
+        "corrected hardware error",
+        "A corrected hardware error has occurred"
+      ],
+      "severity": "high",
+      "plain": "硬件出了一次错，被系统纠正了，但硬件可能不稳。",
+      "meaning": "17 表示 WHEA 检测到并纠正了硬件错误，常见于 PCIe 总线、缓存或内存的纠正型错误。「被纠正」意味着这次没崩，但它是硬件链路不稳的早期告警——尤其是反复出现的 PCIe 类 17，往往指向显卡、转接卡或插槽接触与供电。",
+      "causes": [
+        "PCIe 链路信号不稳（显卡/转接卡/延长线）",
+        "内存或 CPU 缓存错误",
+        "主板插槽接触不良",
+        "供电或散热不良",
+        "超频/XMP 超出稳定范围"
+      ],
+      "fixes": [
+        {
+          "title": "恢复 BIOS 默认，关超频与 XMP/EXPO",
+          "detail": "先把内存跑在 JEDEC 默认频率，CPU 恢复默认，观察一周是否还报 17。"
+        },
+        {
+          "title": "重插显卡并清灰",
+          "detail": "断电后拔下显卡，清理插槽与金手指，确认 PCIe 供电线插到底。"
+        },
+        {
+          "title": "更新 BIOS 与芯片组驱动",
+          "detail": "PCIe 兼容性问题经常靠 BIOS 更新解决，装完再恢复一次默认设置。"
+        },
+        {
+          "title": "去掉延长线/转接卡，换插槽",
+          "detail": "竖装延长线是 PCIe 17 的高发原因，直插主板测试一周。"
+        },
+        {
+          "title": "频繁出现按 18 处理",
+          "detail": "17 密集出现说明迟早会升级成致命错误，提前备份并做硬件交叉验证。"
+        }
+      ],
+      "keywords": [
+        "WHEA",
+        "硬件错误",
+        "PCIe",
+        "17"
+      ],
+      "tags": [
+        "事件日志",
+        "硬件"
+      ]
+    },
+    {
+      "id": "event-whea-logger-18",
+      "category": "event",
+      "title": "WHEA-Logger 18 致命硬件错误（直接蓝屏/重启）",
+      "codes": [
+        "事件 18",
+        "Event 18",
+        "Event ID 18",
+        "18",
+        "WHEA-Logger 18",
+        "WHEA 18",
+        "致命硬件错误",
+        "fatal hardware error",
+        "WHEA_UNCORRECTABLE_ERROR"
+      ],
+      "severity": "critical",
+      "plain": "硬件报了个致命错误，系统当场就崩了。",
+      "meaning": "18 表示发生了无法纠正的致命硬件错误，通常直接对应蓝屏 0x124（WHEA_UNCORRECTABLE_ERROR）。事件里会写错误源（processor、PCIe、memory）和错误类型，这是判定「真的是硬件坏了」而不是软件问题的关键证据。",
+      "causes": [
+        "CPU 过热、供电不稳或超频",
+        "内存条故障或不兼容",
+        "主板或 VRM 供电问题",
+        "PCIe 设备（显卡/网卡）故障",
+        "电源功率不足或老化"
+      ],
+      "fixes": [
+        {
+          "title": "恢复 BIOS 默认，关掉一切超频",
+          "detail": "包括 XMP/EXPO、PBO、Curve Optimizer；这一步能解决相当比例的家用 0x124。"
+        },
+        {
+          "title": "清灰换硅脂，监控 CPU 温度",
+          "detail": "HWiNFO 看满载温度，超过 95℃ 就是散热问题；笔记本尤其要清灰。"
+        },
+        {
+          "title": "逐条内存测试",
+          "detail": "只留一条内存跑 mdsched.exe 或 MemTest86，逐条换插槽测试，找出坏条。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "更新 BIOS 并检查电源",
+          "detail": "刷最新 BIOS；老电源换一颗已知良好的做交叉验证。"
+        },
+        {
+          "title": "仍复现就按硬件送修",
+          "detail": "事件里点名 processor 且温度供电都正常，基本是 CPU 或主板问题，走保修。"
+        }
+      ],
+      "keywords": [
+        "0x124",
+        "致命硬件错误",
+        "CPU",
+        "蓝屏"
+      ],
+      "tags": [
+        "事件日志",
+        "硬件"
+      ]
+    },
+    {
+      "id": "event-whea-logger-19",
+      "category": "event",
+      "title": "WHEA-Logger 19 硬件错误（组件明细）",
+      "codes": [
+        "WHEA-Logger 19",
+        "WHEA 19",
+        "已更正的硬件错误",
+        "已纠正的硬件错误 19",
+        "hardware error 19"
+      ],
+      "severity": "high",
+      "plain": "硬件又报了一次错，这次还写清了是哪个部件。",
+      "meaning": "19 与 17 同属 WHEA 的硬件错误记录，区别是它通常给出更具体的组件信息（错误源、组件类型、错误类型）。判断思路一样：偶发单条先观察，密集出现就说明该部件在退化，不要只当成噪音忽略。",
+      "causes": [
+        "内存/缓存纠正型错误",
+        "PCIe 设备链路错误",
+        "主板供电或插槽接触问题",
+        "散热不良导致降级",
+        "超频不稳定"
+      ],
+      "fixes": [
+        {
+          "title": "读事件里的错误源与组件",
+          "detail": "看清楚写的是 Processor、PCI Express 还是 Memory，不同来源排查方向完全不同。"
+        },
+        {
+          "title": "先做零成本的稳定性复位",
+          "detail": "BIOS 恢复默认、关超频、内存回默认频率，观察一周。"
+        },
+        {
+          "title": "针对性做硬件检测",
+          "detail": "内存用 MemTest86 跑 4 轮，显卡换插槽或换机测试，SSD 看 SMART。"
+        },
+        {
+          "title": "保持散热与供电余量",
+          "detail": "清灰、检查风道、确认电源不老化和过载。"
+        },
+        {
+          "title": "备份并准备更换部件",
+          "detail": "同源错误持续增加时，提前备份数据并申请保修，别等它变成致命错误。"
+        }
+      ],
+      "keywords": [
+        "WHEA",
+        "硬件错误",
+        "19",
+        "组件"
+      ],
+      "tags": [
+        "事件日志",
+        "硬件"
+      ]
+    },
+    {
+      "id": "event-time-service-129",
+      "category": "event",
+      "title": "Time-Service 129 时间同步失败",
+      "codes": [
+        "Time-Service 129",
+        "W32Time 129",
+        "时间同步失败",
+        "时间服务 129",
+        "NTP 同步失败"
+      ],
+      "severity": "low",
+      "plain": "电脑想跟网络对时但对不上，时间可能不准。",
+      "meaning": "129 表示 NTP 客户端无法与配置的时间源同步（超时或服务器不可达）。时间不准会连锁出问题：证书校验失败、浏览器报不安全、域账户登录失败、事件时间戳错乱，甚至更新报错。",
+      "causes": [
+        "时间服务器不可达或被网络屏蔽",
+        "系统时间偏差过大无法一次性校正",
+        "DNS 解析失败导致服务器名解析不了",
+        "公司网络封了 123 端口",
+        "CMOS 电池没电导致每次开机时间复位"
+      ],
+      "fixes": [
+        {
+          "title": "手动指定国内时间源并同步",
+          "detail": "管理员执行 w32tm /config /manualpeerlist:\"ntp.aliyun.com,0x8 ntp.tencent.com,0x8\" /syncfromflags:manual /update 后 w32tm /resync。",
+          "cmd": "w32tm /resync"
+        },
+        {
+          "title": "偏差太大先手动改对",
+          "detail": "把时间手动调到大致正确再同步，偏差几小时以上时 NTP 会直接拒绝校正。"
+        },
+        {
+          "title": "检查 DNS 与网络",
+          "detail": "如果服务器名解析不了就换 IP 形式的时间源，或先解决 DNS 1014 的问题。"
+        },
+        {
+          "title": "每次开机时间都复位就换主板电池",
+          "detail": "CMOS 纽扣电池没电的典型表现就是关机断电后时间回到出厂日期。"
+        }
+      ],
+      "keywords": [
+        "时间不准",
+        "NTP",
+        "对时",
+        "129"
+      ],
+      "tags": [
+        "事件日志",
+        "时间服务"
+      ]
+    },
+    {
+      "id": "event-dns-client-events-1014",
+      "category": "event",
+      "title": "DNS Client Events 1014 域名解析超时",
+      "codes": [
+        "事件 1014",
+        "Event 1014",
+        "Event ID 1014",
+        "1014",
+        "DNS Client Events 1014",
+        "DNS 1014",
+        "名称解析超时",
+        "解析超时",
+        "name resolution for the name timed out"
+      ],
+      "severity": "medium",
+      "plain": "上网时域名解析卡住了，所以网页打不开。",
+      "meaning": "1014 表示 DNS 查询在超时时间内没有应答（name resolution for the name ... timed out）。典型现象是网页一直转圈或提示找不到服务器，但直接用 IP 能通。多半是 DNS 服务器不可达、被劫持，或本机 DNS 缓存与网络栈异常。",
+      "causes": [
+        "DNS 服务器不可用或响应慢",
+        "路由器/DHCP 下发了错误 DNS",
+        "VPN 或代理残留",
+        "DNS 缓存污染",
+        "网卡驱动或 Winsock 损坏"
+      ],
+      "fixes": [
+        {
+          "title": "换公共 DNS",
+          "detail": "网卡属性里把 DNS 改成 223.5.5.5 与 119.29.29.29，或 1.1.1.1，再看 1014 是否消失。"
+        },
+        {
+          "title": "清 DNS 缓存",
+          "detail": "ipconfig /flushdns，然后再 ipconfig /displaydns 看缓存是否正常重建。",
+          "cmd": "ipconfig /flushdns"
+        },
+        {
+          "title": "重置网络栈",
+          "detail": "netsh winsock reset 与 netsh int ip reset 后重启；这一步能修掉大量莫名的解析失败。",
+          "cmd": "netsh winsock reset"
+        },
+        {
+          "title": "关掉 VPN/代理验证",
+          "detail": "完全退出代理客户端（不只是关窗口），确认网卡里没有残留的代理 DNS。"
+        },
+        {
+          "title": "查路由器 DNS 设置",
+          "detail": "登录路由器看下发的 DNS 是否为运营商地址，必要时改成公共 DNS。"
+        }
+      ],
+      "keywords": [
+        "DNS",
+        "网页打不开",
+        "解析",
+        "1014"
+      ],
+      "tags": [
+        "事件日志",
+        "网络"
+      ]
+    },
+    {
+      "id": "event-taskscheduler-332",
+      "category": "event",
+      "title": "TaskScheduler 332 任务因用户/条件没运行",
+      "codes": [
+        "事件 332",
+        "Event 332",
+        "Event ID 332",
+        "332",
+        "TaskScheduler 332",
+        "任务计划程序 332",
+        "任务未运行",
+        "did not launch task"
+      ],
+      "severity": "low",
+      "plain": "有个计划任务没跑起来，一般是账户或触发条件问题。",
+      "meaning": "332 表示任务计划程序跳过了某次任务启动，事件里带任务路径和原因：账户未登录、保存的密码失效、触发条件（空闲/电源/网络）不满足，或上次实例还在跑。系统自带维护任务报这条基本无害，你自己的备份任务报就是真没执行。",
+      "causes": [
+        "任务设为「仅在用户登录时运行」而当次无人登录",
+        "保存的账户密码已失效",
+        "触发条件（空闲/交流电/网络）不满足",
+        "上一次实例仍在运行",
+        "任务被禁用或组策略限制"
+      ],
+      "fixes": [
+        {
+          "title": "看该任务的「上次运行结果」",
+          "detail": "taskschd.msc 里找到任务，看上次运行时间与结果码，先确认是真没跑还是跑了失败。"
+        },
+        {
+          "title": "改为不管用户是否登录都运行",
+          "detail": "任务属性 → 常规 → 选「不管用户是否登录都运行」，并重新输入账户密码保存。"
+        },
+        {
+          "title": "放宽触发条件",
+          "detail": "取消「只在计算机空闲时运行」「只在使用交流电时运行」等限制。"
+        },
+        {
+          "title": "手动运行一次验证",
+          "detail": "右键「运行」，能跑通就说明是触发条件或账户问题而非任务本身坏。"
+        }
+      ],
+      "keywords": [
+        "计划任务",
+        "332",
+        "没执行",
+        "备份任务"
+      ],
+      "tags": [
+        "事件日志",
+        "计划任务"
+      ]
+    },
+    {
+      "id": "event-taskscheduler-329",
+      "category": "event",
+      "title": "TaskScheduler 329 任务启动失败",
+      "codes": [
+        "事件 329",
+        "Event 329",
+        "Event ID 329",
+        "329",
+        "TaskScheduler 329",
+        "任务启动失败",
+        "failed to start task"
+      ],
+      "severity": "low",
+      "plain": "计划任务没能启动，事件里带了个错误值。",
+      "meaning": "329 表示任务计划程序启动任务失败，通常附带 Error Value：0x80070005 权限不足、0x80070002 找不到文件、0x8004131F 实例已在运行。它比 332 更明确是「尝试启动但失败」，可以按错误码直接定位。",
+      "causes": [
+        "任务指向的程序路径变了或被删",
+        "运行账户权限不足",
+        "账户密码已过期",
+        "工作目录设置错误",
+        "安全软件拦截了任务进程"
+      ],
+      "fixes": [
+        {
+          "title": "先读 Error Value",
+          "detail": "事件详情里的错误值决定了排查方向，别凭感觉改设置。"
+        },
+        {
+          "title": "核对「操作」里的路径",
+          "detail": "任务属性 → 操作，确认程序路径存在、参数和工作目录正确，路径含空格要加引号。"
+        },
+        {
+          "title": "重设账户与权限",
+          "detail": "重新输入账户密码，或改用 SYSTEM 账户运行（不需要交互的任务）。"
+        },
+        {
+          "title": "关杀软验证是否拦截",
+          "detail": "临时关闭实时防护跑一次，成功就是拦截问题，需要加白名单。"
+        }
+      ],
+      "keywords": [
+        "计划任务",
+        "329",
+        "启动失败"
+      ],
+      "tags": [
+        "事件日志",
+        "计划任务"
+      ]
+    },
+    {
+      "id": "event-user-profile-service-1500",
+      "category": "event",
+      "title": "User Profile Service 1500 用户配置文件加载失败",
+      "codes": [
+        "事件 1500",
+        "Event 1500",
+        "Event ID 1500",
+        "1500",
+        "User Profile Service 1500",
+        "配置文件加载失败",
+        "临时配置文件",
+        "Windows 无法加载你的用户配置文件"
+      ],
+      "severity": "high",
+      "plain": "你的配置没加载成功，登进了一个临时桌面。",
+      "meaning": "1500 表示 Windows 无法加载用户配置文件，于是给你一个临时配置文件登录：桌面、文档、浏览器收藏都像新装的，注销后改动全丢。根因常在注册表 ProfileList 里该用户的项带了 .bak 后缀，或 NTUSER.DAT 被占用/损坏。",
+      "causes": [
+        "NTUSER.DAT 被其他进程锁定",
+        "配置文件目录权限损坏",
+        "磁盘错误或空间不足",
+        "杀软/备份软件占用注册表文件",
+        "ProfileList 注册表项异常"
+      ],
+      "fixes": [
+        {
+          "title": "先别在临时桌面里存东西",
+          "detail": "把 C:\\Users\\你的用户名 下的桌面、文档、下载拷到别的盘，临时配置注销后会清空。"
+        },
+        {
+          "title": "重启一次看是否自动恢复",
+          "detail": "有时只是文件被占用，重启释放后就能正常加载。"
+        },
+        {
+          "title": "检查 ProfileList 里的 .bak 项",
+          "detail": "regedit 打开 HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList，若你的 SID 项带 .bak，把正常项与 .bak 项的 ProfileImagePath 对齐后改名恢复。"
+        },
+        {
+          "title": "新建本地账户迁移数据",
+          "detail": "确认配置已损坏时，建新账户最省时间，再把数据与浏览器配置搬过去。"
+        },
+        {
+          "title": "查磁盘错误与剩余空间",
+          "detail": "chkdsk 检查系统盘，确认剩余空间不是个位数 GB。",
+          "cmd": "chkdsk C: /f"
+        }
+      ],
+      "keywords": [
+        "临时配置文件",
+        "桌面变空",
+        "1500",
+        "配置文件损坏"
+      ],
+      "tags": [
+        "事件日志",
+        "用户配置"
+      ]
+    },
+    {
+      "id": "event-user-profile-service-1508",
+      "category": "event",
+      "title": "User Profile Service 1508 无法加载注册表",
+      "codes": [
+        "事件 1508",
+        "Event 1508",
+        "Event ID 1508",
+        "1508",
+        "User Profile Service 1508",
+        "Windows 无法加载注册表",
+        "注册表加载失败",
+        "insufficient memory or insufficient security rights"
+      ],
+      "severity": "high",
+      "plain": "系统加载你的注册表失败了，多半是内存或权限问题。",
+      "meaning": "1508 明确说「Windows 无法加载注册表，通常由内存不足或安全权限不足导致」。它常与 1500 成对出现，代表配置文件里的注册表 hive（NTUSER.DAT）读不出来：可能是磁盘读失败，也可能是权限被改坏。",
+      "causes": [
+        "内存不足或系统资源枯竭",
+        "NTUSER.DAT 权限被改坏",
+        "磁盘读取错误",
+        "用户配置文件损坏",
+        "安全软件锁住注册表文件"
+      ],
+      "fixes": [
+        {
+          "title": "关掉多余程序后重启",
+          "detail": "释放内存再重启；如果只在内存吃满时出现，先解决内存压力。"
+        },
+        {
+          "title": "查磁盘错误与健康",
+          "detail": "chkdsk 检查系统盘，并看 Disk 51/153 是否有伴随事件。",
+          "cmd": "chkdsk C: /f"
+        },
+        {
+          "title": "用管理员账户接管权限",
+          "detail": "用另一个管理员账户登录，取得 C:\\Users\\该用户 与 NTUSER.DAT 的所有权并授予完全控制。"
+        },
+        {
+          "title": "新建账户迁移",
+          "detail": "权限修不回来时，新建账户搬运数据是稳妥解。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "反复出现且伴随随机崩溃，用 mdsched.exe 查内存。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "注册表",
+        "配置文件",
+        "1508",
+        "临时配置"
+      ],
+      "tags": [
+        "事件日志",
+        "用户配置"
+      ]
+    },
+    {
+      "id": "event-netwtw-27",
+      "category": "event",
+      "title": "Netwtw 27 无线网卡断开/连接异常",
+      "codes": [
+        "事件 27",
+        "Event 27",
+        "Event ID 27",
+        "27",
+        "Netwtw 27",
+        "Netwtw10 27",
+        "无线网卡 27",
+        "WiFi 断开",
+        "网络断开 27"
+      ],
+      "severity": "medium",
+      "plain": "无线网卡报告了一次断连或连接异常。",
+      "meaning": "来源 Netwtw/Netwtw10 的 27 是 Intel 无线网卡驱动记录的连接状态事件（断开、漫游或认证失败一类）。它正好解释「WiFi 图标突然变地球、断几秒又自己连上」的现象，通常是网卡节能策略或路由器侧的问题。",
+      "causes": [
+        "网卡节能导致休眠断连",
+        "无线驱动版本 bug",
+        "路由器信道或频段切换",
+        "2.4G 干扰严重",
+        "漫游阈值设置不当"
+      ],
+      "fixes": [
+        {
+          "title": "关掉网卡节能",
+          "detail": "设备管理器 → 网络适配器 → 属性 → 电源管理，取消「允许计算机关闭此设备以节约电源」。"
+        },
+        {
+          "title": "更新或回滚 Intel 无线驱动",
+          "detail": "优先装笔记本厂商或 Intel 官方版本，装完重启再观察是否还报 27。"
+        },
+        {
+          "title": "固定路由器信道、分开 2.4/5G 名称",
+          "detail": "2.4G 固定在 1/6/11，并给 5G 单独 SSID，减少自动切换造成的断连。"
+        },
+        {
+          "title": "调高漫游主动性阈值",
+          "detail": "驱动高级选项里把「漫游主动性」调低（更不积极切换），避免在信号边缘来回跳。"
+        },
+        {
+          "title": "换网卡排除硬件",
+          "detail": "内置网卡反复断且以上无效，用 USB 无线网卡交叉验证是网卡还是路由器问题。"
+        }
+      ],
+      "keywords": [
+        "WiFi 断开",
+        "无线网卡",
+        "掉线",
+        "27"
+      ],
+      "tags": [
+        "事件日志",
+        "网络"
+      ]
+    },
+    {
+      "id": "appcrash-0xc0000005",
+      "category": "appcrash",
+      "title": "0xc0000005 内存访问违规崩溃",
+      "codes": [
+        "0xc0000005",
+        "c0000005",
+        "访问冲突",
+        "access violation",
+        "应用程序无法正常启动 0xc0000005",
+        "内存访问违规"
+      ],
+      "severity": "medium",
+      "plain": "程序去读了不该读的内存，被系统当场掐断。",
+      "meaning": "0xc0000005 是最常见的崩溃代码：进程访问了没有权限或已释放的内存地址。它既可能是软件 bug（尤其带反作弊、注入、老旧插件时），也可能是内存条不稳导致数据被改坏。判断方法：只发生在某一个程序上→软件问题；多个不相关程序都崩→硬件或系统层问题。",
+      "causes": [
+        "程序自身 bug 或未处理的空指针",
+        "第三方插件/DLL 注入",
+        "内存条不稳或超频",
+        "DEP/ASLR 与老旧程序冲突",
+        "系统运行库损坏"
+      ],
+      "fixes": [
+        {
+          "title": "确认影响范围",
+          "detail": "只一个程序崩就查那个程序的插件和版本；到处都崩就直接跳到内存检测。"
+        },
+        {
+          "title": "干净启动排除注入",
+          "detail": "禁用所有第三方启动项与服务后复现，逐半加回定位。"
+        },
+        {
+          "title": "修系统运行库",
+          "detail": "sfc /scannow，并重装对应版本的 VC++ 运行库与 .NET。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "关掉超频/降压",
+          "detail": "内存 XMP、CPU 曲线优化都恢复默认，这是最容易被忽略的原因。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "mdsched.exe 或 MemTest86 至少一轮完整测试。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "0xc0000005",
+        "访问冲突",
+        "崩溃",
+        "闪退"
+      ],
+      "tags": [
+        "应用崩溃",
+        "内存"
+      ]
+    },
+    {
+      "id": "appcrash-missing-dll",
+      "category": "appcrash",
+      "title": "0xc000007b / 缺少 DLL 无法启动",
+      "codes": [
+        "0xc000007b",
+        "c000007b",
+        "缺少 dll",
+        "找不到 msvcp140.dll",
+        "vcruntime140.dll 丢失",
+        "0xc0000135",
+        "应用程序无法正常启动"
+      ],
+      "severity": "medium",
+      "plain": "程序缺了运行库文件，所以一开就报错。",
+      "meaning": "0xc000007b 通常是 32 位程序加载了 64 位 DLL（或反过来），本质是运行库位数不匹配；0xc0000135 与 msvcp140.dll/vcruntime140.dll 缺失则明确指向 VC++ 运行库没装或装歪了。这类报错几乎都能靠装对运行库解决。",
+      "causes": [
+        "未安装对应版本的 VC++ 运行库",
+        "32/64 位运行库混装冲突",
+        "DirectX 组件缺失",
+        "运行库 DLL 被替换或损坏",
+        "程序目录里放了错误位数的 dll"
+      ],
+      "fixes": [
+        {
+          "title": "装齐 VC++ 运行库",
+          "detail": "同时安装 x86 与 x64 的 2015-2022 合集包，别只装一个位数。"
+        },
+        {
+          "title": "补 DirectX 运行库",
+          "detail": "运行 DirectX 最终用户运行时安装包，补 d3dx9/d3dcompiler 等老组件。"
+        },
+        {
+          "title": "清掉程序目录里的野生 dll",
+          "detail": "游戏/软件目录里手放的 dll 位数不对会直接触发 0xc000007b，删掉让它用系统的。"
+        },
+        {
+          "title": "修系统文件",
+          "detail": "sfc /scannow 检查系统目录下的运行库是否损坏。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "重装该程序",
+          "detail": "安装包自带的运行库分发组件最匹配，重装比手动补 dll 可靠。"
+        }
+      ],
+      "keywords": [
+        "dll 缺失",
+        "0xc000007b",
+        "运行库",
+        "打不开"
+      ],
+      "tags": [
+        "应用崩溃",
+        "运行库"
+      ]
+    },
+    {
+      "id": "appcrash-0xc0000142",
+      "category": "appcrash",
+      "title": "0xc0000142 应用程序初始化失败",
+      "codes": [
+        "0xc0000142",
+        "c0000142",
+        "应用程序无法正常启动 0xc0000142",
+        "初始化失败",
+        "0xc0000142 闪退"
+      ],
+      "severity": "medium",
+      "plain": "程序刚启动就初始化失败，窗口常常一闪就没。",
+      "meaning": "0xc0000142 表示进程在 DLL 初始化阶段失败，常见于系统区域设置与程序不匹配、运行库损坏、或有注入型软件（输入法、杀软、汉化补丁）破坏了加载流程。老游戏和日文/繁中程序特别容易撞这条。",
+      "causes": [
+        "系统区域设置/非 Unicode 语言不匹配",
+        "VC++ 运行库损坏或缺失",
+        "第三方注入（输入法、汉化、杀软）",
+        "程序目录权限不足",
+        "系统文件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "改非 Unicode 程序语言",
+          "detail": "控制面板 → 区域 → 管理 → 更改系统区域设置，改成与程序匹配的语言（老日文游戏选日语），重启。"
+        },
+        {
+          "title": "以管理员身份运行并换路径",
+          "detail": "把程序放到非系统盘、无中文无空格的路径下，右键以管理员运行再试。"
+        },
+        {
+          "title": "重装运行库",
+          "detail": "重装 x86/x64 的 VC++ 合集，再补 DirectX 运行时。"
+        },
+        {
+          "title": "干净启动排除注入",
+          "detail": "禁用第三方输入法与安全软件后复现，确认是哪个在干扰加载。"
+        },
+        {
+          "title": "sfc 修系统文件",
+          "detail": "sfc /scannow 与 DISM 修复后重启。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "0xc0000142",
+        "初始化失败",
+        "闪退",
+        "老游戏"
+      ],
+      "tags": [
+        "应用崩溃",
+        "运行库"
+      ]
+    },
+    {
+      "id": "hardware-memory-fault",
+      "category": "hardware",
+      "title": "内存条故障症状（随机蓝屏、开机要按几次）",
+      "codes": [
+        "内存条坏了",
+        "内存故障",
+        "内存条接触不良",
+        "MemTest 报错",
+        "随机蓝屏",
+        "开机点不亮",
+        "内存条症状"
+      ],
+      "severity": "high",
+      "plain": "内存不稳时，电脑会随机蓝屏、开机失败、文件莫名损坏。",
+      "meaning": "内存出错的位置是随机的，所以症状也随机：今天蓝屏 0x0000001A，明天浏览器标签崩，后天解压出来的文件校验失败。典型特征是「重启后有时又好」，以及开机需要按几次电源键才点亮（接触或金手指氧化）。",
+      "causes": [
+        "金手指氧化或插槽进灰",
+        "内存条本体颗粒损坏",
+        "XMP/EXPO 频率超出稳定范围",
+        "两条内存不配对或插错槽位",
+        "CPU 内存控制器或主板插槽问题"
+      ],
+      "fixes": [
+        {
+          "title": "先关 XMP/EXPO 跑默认频率",
+          "detail": "BIOS 里把内存恢复到 JEDEC 默认（2133/2400/4800），观察一周；超频不稳是最常见也最好修的原因。"
+        },
+        {
+          "title": "重插内存并清灰",
+          "detail": "断电后拔下内存，用橡皮擦金手指、吹干净插槽，插回听到卡扣到位。"
+        },
+        {
+          "title": "单条逐槽测试",
+          "detail": "只留一条内存，在 A2/B2 等主插槽上分别跑 mdsched.exe 或 MemTest86 四轮，能定位是条坏还是槽坏。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "两条内存确认配对与槽位",
+          "detail": "双通道要插在主板标注的成对插槽（通常 2、4 槽），不同批次混插容易不稳。"
+        },
+        {
+          "title": "换条或走保修",
+          "detail": "单条测试仍报错就换新；主板插槽问题需送修。"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "蓝屏",
+        "点不亮",
+        "MemTest"
+      ],
+      "tags": [
+        "硬件",
+        "内存"
+      ]
+    },
+    {
+      "id": "hardware-ssd-drop-speed",
+      "category": "hardware",
+      "title": "SSD 掉盘 / 掉速症状",
+      "codes": [
+        "SSD 掉盘",
+        "固态掉速",
+        "固态不识别",
+        "硬盘突然消失",
+        "SSD 卡顿",
+        "掉盘"
+      ],
+      "severity": "high",
+      "plain": "固态会突然从系统里消失，或者速度掉到机械盘水平。",
+      "meaning": "掉盘指 SSD 在运行中突然不被识别，常见于主控过热降级、固件 bug、供电不足或 M.2 接触不良；掉速则是写入从几千 MB/s 掉到几十 MB/s，多为缓存写满、颗粒老化或温度墙。两者在日志里的对应证据就是 Disk 129（设备重置）与 153（I/O 重试）。",
+      "causes": [
+        "主控过热触发保护",
+        "固件 bug 或需升级",
+        "M.2 插槽接触不良/螺丝没压紧",
+        "供电不足或电源老化",
+        "颗粒寿命将尽、剩余空间过少"
+      ],
+      "fixes": [
+        {
+          "title": "先备份并记下掉盘频率",
+          "detail": "掉盘后数据可能随时读不出来，先做备份；顺手记下每次发生的场景（大文件写入、待机唤醒）。"
+        },
+        {
+          "title": "查 SMART 与温度",
+          "detail": "Get-PhysicalDisk | Get-StorageReliabilityCounter 看温度、通电小时、磨损与读取错误。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "升固件、重插 M.2",
+          "detail": "用厂商工具升级固件，断电后重插并拧紧螺丝，贴好散热垫。"
+        },
+        {
+          "title": "留出至少 15% 空闲空间",
+          "detail": "SSD 写满后没有 SLC 缓存和垃圾回收空间，掉速非常明显。"
+        },
+        {
+          "title": "跑一次基准对比",
+          "detail": "winsat disk -drive c 做官方基准，或 CrystalDiskMark 看顺序/随机读写是否异常低。",
+          "cmd": "winsat disk -drive c"
+        }
+      ],
+      "keywords": [
+        "SSD",
+        "掉盘",
+        "掉速",
+        "固态硬盘"
+      ],
+      "tags": [
+        "硬件",
+        "存储"
+      ]
+    },
+    {
+      "id": "hardware-hdd-bad-sector",
+      "category": "hardware",
+      "title": "机械硬盘坏道症状（咔咔响、拷贝卡死）",
+      "codes": [
+        "机械硬盘坏道",
+        "硬盘异响",
+        "咔咔响",
+        "硬盘坏道",
+        "拷贝大文件卡死",
+        "CHKDSK 坏扇区"
+      ],
+      "severity": "high",
+      "plain": "机械盘有坏道时，拷文件会卡住，偶尔还咔咔响。",
+      "meaning": "坏道分逻辑坏道与物理坏道：逻辑的能靠 chkdsk 修复，物理的是盘片或磁头损伤，只会越来越多。典型表现是访问某个目录就长时间无响应、复制进度停在同一个文件、硬盘发出规律咔哒声，日志里对应 Disk 7/51/153。",
+      "causes": [
+        "盘片划伤或磁介质老化",
+        "磁头老化或碰撞",
+        "供电不稳导致写入中断",
+        "长期高温运行",
+        "震动/磕碰造成机械损伤"
+      ],
+      "fixes": [
+        {
+          "title": "立刻备份，别再往里写",
+          "detail": "坏道会扩散，先把能读的数据拷出来；读取卡住时不要反复重试同一个文件。"
+        },
+        {
+          "title": "跑 SMART 与表面扫描",
+          "detail": "CrystalDiskInfo 看健康度与重映射扇区计数，再跑厂商长检测确认范围。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "执行 chkdsk 修复逻辑错误",
+          "detail": "chkdsk D: /f /r，过程可能数小时，别中途断电；/r 会扫描并尝试重映射坏扇区。",
+          "cmd": "chkdsk D: /f /r"
+        },
+        {
+          "title": "换线换口排除链路问题",
+          "detail": "有些「坏道」其实是线材或供电导致的重试，换线换口再测一遍。"
+        },
+        {
+          "title": "物理坏道就换盘",
+          "detail": "重映射计数持续上涨、出现咔哒声，不要再抢救，直接换盘并迁移数据。"
+        }
+      ],
+      "keywords": [
+        "坏道",
+        "机械硬盘",
+        "异响",
+        "拷贝卡死"
+      ],
+      "tags": [
+        "硬件",
+        "存储"
+      ]
+    },
+    {
+      "id": "hardware-psu-insufficient",
+      "category": "hardware",
+      "title": "电源功率不足（满载重启、显卡掉驱动）",
+      "codes": [
+        "电源功率不足",
+        "电源不够",
+        "满载重启",
+        "玩游戏重启",
+        "电源老化",
+        "12V 掉压"
+      ],
+      "severity": "high",
+      "plain": "电源带不动时，一跑游戏或渲染就重启、黑屏、掉驱动。",
+      "meaning": "电源问题最典型的特点是「只在负载高时出问题」：开机上网完全正常，一进游戏画面就黑屏重启，或者显卡驱动崩溃（TDR）。因为断电太干脆，系统往往来不及写蓝屏记录，只会留下 Kernel-Power 41 + 6008 的组合。",
+      "causes": [
+        "电源额定功率不足以覆盖 CPU+显卡峰值",
+        "电容老化导致 12V 掉压",
+        "劣质电源瞬态响应差",
+        "显卡供电线接法错误（一根线带两个 8pin）",
+        "市电电压不稳"
+      ],
+      "fixes": [
+        {
+          "title": "先做功率核算",
+          "detail": "把 CPU 峰值功耗 + 显卡 TGP 相加，再留 30%~40% 余量；老电源按额定功率的 70% 算可用。"
+        },
+        {
+          "title": "改供电线接法",
+          "detail": "显卡每个 8pin 用独立线，不要一根线分叉带两个口；确认插到底听到卡扣声。"
+        },
+        {
+          "title": "看日志确认是不是纯断电",
+          "detail": "有 41/6008 却没有 BugCheck 1001，基本就是硬断电，符合电源问题特征。",
+          "cmd": "wevtutil qe System /q:\"*[System[(EventID=41 or EventID=6008)]]\" /f:text /c:5"
+        },
+        {
+          "title": "降压/限功耗验证",
+          "detail": "用 Afterburner 把显卡功耗上限压到 80%，问题消失就说明是电源余量不足。"
+        },
+        {
+          "title": "换一颗靠谱电源",
+          "detail": "选 80Plus 金牌以上、单路 12V 输出的型号；这是唯一根治手段。"
+        }
+      ],
+      "keywords": [
+        "电源",
+        "重启",
+        "黑屏",
+        "功率"
+      ],
+      "tags": [
+        "硬件",
+        "电源"
+      ]
+    },
+    {
+      "id": "hardware-gpu-driver-crash",
+      "category": "hardware",
+      "title": "显卡驱动崩溃（黑屏闪一下就好）",
+      "codes": [
+        "黑屏闪一下",
+        "屏幕黑一下就恢复",
+        "显卡驱动崩溃",
+        "显卡掉驱动",
+        "游戏闪退黑屏",
+        "TDR 黑屏"
+      ],
+      "severity": "high",
+      "plain": "屏幕黑一下又恢复，通常是显卡驱动被重启了。",
+      "meaning": "现象是屏幕瞬间黑屏 1~2 秒、声音可能卡一下、任务栏图标重绘，游戏直接退出或掉帧。机制是 TDR：GPU 超时未响应，系统重置显示驱动栈。它避免了蓝屏，但每次发生都说明 GPU 侧被卡住了。",
+      "causes": [
+        "显卡驱动 bug 或版本不匹配",
+        "显卡超频/降压过度",
+        "GPU 过热或供电瞬断",
+        "显存故障",
+        "浏览器/播放器硬件加速冲突"
+      ],
+      "fixes": [
+        {
+          "title": "关掉各处硬件加速",
+          "detail": "浏览器、Discord、播放器、Office 全关硬件加速，能立刻判断是不是加速路径的问题。"
+        },
+        {
+          "title": "DDU 干净重装驱动",
+          "detail": "安全模式用 DDU 清除后装官方稳定版，别在旧驱动上叠加安装。"
+        },
+        {
+          "title": "恢复默认频率电压",
+          "detail": "关闭超频与降压曲线，笔记本再关厂商性能模式。"
+        },
+        {
+          "title": "查温度与供电",
+          "detail": "HWiNFO 记录 GPU 温度、热点温度与功耗，看黑屏时是否刚好在峰值。"
+        },
+        {
+          "title": "确认日志里有 4101",
+          "detail": "事件查看器查 Display 4101 与 nvlddmkm 13/14，有记录就是 TDR，按显卡方向排查。"
+        }
+      ],
+      "keywords": [
+        "黑屏",
+        "显卡",
+        "掉驱动",
+        "TDR"
+      ],
+      "tags": [
+        "硬件",
+        "显卡"
+      ]
+    },
+    {
+      "id": "hardware-cpu-thermal-throttle",
+      "category": "hardware",
+      "title": "CPU 过热降频（风扇狂转、越用越卡）",
+      "codes": [
+        "CPU 过热",
+        "CPU 降频",
+        "温度过高",
+        "风扇狂转",
+        "笔记本烫手",
+        "热降频",
+        "0.8GHz 锁频"
+      ],
+      "severity": "high",
+      "plain": "CPU 太热时会自己降速保命，所以越用越卡。",
+      "meaning": "当核心温度接近 Tjmax（一般 95~100℃），CPU 会降频甚至短暂停核，表现为风扇满转、频率掉到 1GHz 以下、游戏帧数断崖。日志里可对应 Kernel-Processor-Power 37 或 WHEA 温度相关记录。",
+      "causes": [
+        "散热器积灰、风道堵塞",
+        "硅脂干化或涂抹不当",
+        "散热器扣具松动/热管失效",
+        "笔记本进风口被遮挡",
+        "环境温度过高或风扇损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先看实时温度与频率",
+          "detail": "HWiNFO 或任务管理器观察：温度贴 95℃ 且频率贴地板，就是热降频实锤。"
+        },
+        {
+          "title": "清灰并垫高机身",
+          "detail": "吹净散热鳍片与风扇，笔记本垫高或上散热底座，进风口别贴床和沙发。"
+        },
+        {
+          "title": "换硅脂/液金（需拆机）",
+          "detail": "拆散热模组，清旧硅脂重涂；老机器这一步常能降 10℃ 以上。"
+        },
+        {
+          "title": "限制功耗换稳定",
+          "detail": "用厂商控制中心或 ThrottleStop 设功耗墙，牺牲一点峰值性能换不卡顿。"
+        },
+        {
+          "title": "检查风扇与热管",
+          "detail": "风扇不转、热管一端不热就是硬件故障，需更换散热模组。"
+        }
+      ],
+      "keywords": [
+        "过热",
+        "降频",
+        "风扇",
+        "温度"
+      ],
+      "tags": [
+        "硬件",
+        "散热"
+      ]
+    },
+    {
+      "id": "hardware-cmos-battery",
+      "category": "hardware",
+      "title": "主板 CMOS 电池没电（时间复位、开机要进 BIOS）",
+      "codes": [
+        "CMOS 电池",
+        "主板电池没电",
+        "时间总是变回 2010",
+        "开机进 BIOS",
+        "CMOS checksum error",
+        "BIOS 设置不保存"
+      ],
+      "severity": "medium",
+      "plain": "主板小电池没电了，所以时间会重置、BIOS 设置也存不住。",
+      "meaning": "CMOS 纽扣电池（CR2032）负责在主机关机断电后维持 BIOS 设置与系统时钟。它没电的表现非常固定：每次断电后时间回到出厂日期、开机提示 CMOS Checksum Error 或按 F1 继续、超频和启动顺序设置全丢。",
+      "causes": [
+        "CR2032 电池自然耗尽（3~5 年）",
+        "主板电池座接触不良",
+        "主板漏电或电池电路故障",
+        "长期不通电存放",
+        "电池被装反或型号不对"
+      ],
+      "fixes": [
+        {
+          "title": "先确认时间是否每次复位",
+          "detail": "关机拔掉电源等一分钟再开，进 BIOS 看时间是否回到旧日期；是就基本确定电池没电。"
+        },
+        {
+          "title": "换 CR2032 电池",
+          "detail": "断电后取下旧电池，换新 CR2032（注意正极朝上），进 BIOS 重新设时间与启动项。"
+        },
+        {
+          "title": "顺手关掉开机 F1 提示",
+          "detail": "BIOS 里把「若出错则等待 F1」关掉，避免每次开机都要按键。"
+        },
+        {
+          "title": "换电池后仍复位就查主板",
+          "detail": "新电池也存不住，可能是电池座虚焊或主板漏电，需要维修。"
+        },
+        {
+          "title": "让系统自动对时",
+          "detail": "时间服务设为自动同步，能掩盖轻微的时钟漂移；命令 w32tm /resync。",
+          "cmd": "w32tm /resync"
+        }
+      ],
+      "keywords": [
+        "CMOS",
+        "电池",
+        "时间复位",
+        "BIOS"
+      ],
+      "tags": [
+        "硬件",
+        "主板"
+      ]
+    },
+    {
+      "id": "hardware-laptop-battery-swell",
+      "category": "hardware",
+      "title": "笔记本电池鼓包 / 无法充电",
+      "codes": [
+        "电池鼓包",
+        "电池无法充电",
+        "电池 0% 可用 已接通电源",
+        "触控板翘起",
+        "电池健康度低",
+        "未检测到电池"
+      ],
+      "severity": "critical",
+      "plain": "电池鼓起来或充不进电，鼓包有安全风险，要尽快处理。",
+      "meaning": "鼓包是锂电芯内部产气的物理现象，会让掌托或触控板顶起来、机身合不严，属于必须停用的安全问题。无法充电则常见于适配器功率不足、电池老化到寿命终点、或 EC 判定电池异常后直接锁充。",
+      "causes": [
+        "电芯老化产气（高温+长期满电）",
+        "长期插电满载使用导致高温",
+        "电池管理芯片故障",
+        "适配器功率不足或非原装",
+        "电池已达循环寿命上限"
+      ],
+      "fixes": [
+        {
+          "title": "先查电池健康报告",
+          "detail": "powercfg /batteryreport 生成 HTML，对比设计容量与充满容量，看损耗与循环次数。",
+          "cmd": "powercfg /batteryreport"
+        },
+        {
+          "title": "鼓包就先停用并断电",
+          "detail": "不要再充电、不要挤压，尽快拆下或送修更换；鼓包电池挤压有起火风险。"
+        },
+        {
+          "title": "换回原装适配器",
+          "detail": "非原装低功率头会被 EC 判定供电不足而拒绝充电，换原装型号再试。"
+        },
+        {
+          "title": "减少高温满电状态",
+          "detail": "长期插电可开启厂商的养护模式（充到 60%~80% 停充），避免电池长期高温满电。"
+        },
+        {
+          "title": "电池老化就更换",
+          "detail": "损耗超过 40% 且明显掉电，换电池比调电源策略实在。"
+        }
+      ],
+      "keywords": [
+        "电池鼓包",
+        "无法充电",
+        "电池健康",
+        "笔记本"
+      ],
+      "tags": [
+        "硬件",
+        "电池"
+      ]
+    },
+    {
+      "id": "hardware-usb-reconnect",
+      "category": "hardware",
+      "title": "USB 设备反复识别（拔出提示音循环）",
+      "codes": [
+        "USB 反复识别",
+        "USB 掉线重连",
+        "设备不断连接断开",
+        "USB 设备无法识别",
+        "插入 USB 有提示音没反应"
+      ],
+      "severity": "medium",
+      "plain": "USB 设备一会儿连上一会儿断开，提示音不停响。",
+      "meaning": "典型表现是「叮咚」声反复、鼠标键盘短暂失灵、U 盘忽隐忽现。根因常在供电（USB 口供电不足或线材劣化）、接触（接口松动氧化）、或 USB 选择性暂停把设备挂起后唤醒失败。",
+      "causes": [
+        "USB 线材劣化或接口氧化松动",
+        "USB 口供电不足（尤其前置口/HUB）",
+        "USB 选择性暂停节能设置",
+        "驱动或 XHCI 控制器问题",
+        "设备本体故障或主板供电异常"
+      ],
+      "fixes": [
+        {
+          "title": "换口换线，直插后置口",
+          "detail": "优先用主板后置 USB 口，去掉 HUB 和延长线，换一根确认良好的线。"
+        },
+        {
+          "title": "关掉 USB 选择性暂停",
+          "detail": "电源选项 → 更改计划设置 → 高级设置 → USB 设置 → USB 选择性暂停，设为已禁用。"
+        },
+        {
+          "title": "设备管理器里关省电",
+          "detail": "逐个 USB 根集线器 → 属性 → 电源管理，取消「允许计算机关闭此设备」。"
+        },
+        {
+          "title": "卸载重装 USB 控制器",
+          "detail": "设备管理器卸载 USB 根集线器后重启，让系统重建驱动栈。"
+        },
+        {
+          "title": "交叉验证设备本体",
+          "detail": "同一设备换台电脑还反复掉，就是设备或线的问题，不必再折腾系统。"
+        }
+      ],
+      "keywords": [
+        "USB",
+        "掉线",
+        "重连",
+        "无法识别"
+      ],
+      "tags": [
+        "硬件",
+        "外设"
+      ]
+    },
+    {
+      "id": "hardware-fan-noise",
+      "category": "hardware",
+      "title": "风扇异响（嗡嗡、刮擦、周期性咔哒）",
+      "codes": [
+        "风扇异响",
+        "风扇嗡嗡响",
+        "风扇刮擦声",
+        "机箱共振",
+        "风扇噪音大",
+        "轴承磨损"
+      ],
+      "severity": "medium",
+      "plain": "风扇响得不对劲，多半是轴承磨损或线材蹭到扇叶。",
+      "meaning": "不同声音对应不同问题：低频嗡嗡多为轴承缺油或机箱共振，规律的刮擦声是线材或灰尘蹭扇叶，突然的高转速轰鸣则是温度升高后风扇补偿。异响本身不致命，但风扇转速异常往往意味着散热效率下降。",
+      "causes": [
+        "风扇轴承磨损缺油",
+        "扇叶积灰导致动平衡破坏",
+        "线材或标签蹭到扇叶",
+        "机箱板材共振",
+        "温度升高导致转速拉满"
+      ],
+      "fixes": [
+        {
+          "title": "先定位是哪个风扇",
+          "detail": "开机后逐个用手指轻停风扇（短时间），声音消失的那个就是源头。"
+        },
+        {
+          "title": "清灰并整理线材",
+          "detail": "吹净扇叶与鳍片，把线材用扎带固定离开扇叶行程。"
+        },
+        {
+          "title": "确认是否温度导致高转速",
+          "detail": "看 CPU/GPU 温度是否偏高；温度正常但风扇满转，可能是风扇曲线或传感器问题。"
+        },
+        {
+          "title": "减震或更换风扇",
+          "detail": "加减震垫、拧紧螺丝；轴承磨损的风扇只能换，别长期硬撑。"
+        }
+      ],
+      "keywords": [
+        "风扇",
+        "异响",
+        "噪音",
+        "散热"
+      ],
+      "tags": [
+        "硬件",
+        "散热"
+      ]
+    },
+    {
+      "id": "hardware-post-beep",
+      "category": "hardware",
+      "title": "开机自检蜂鸣（滴滴声代码）",
+      "codes": [
+        "开机滴滴响",
+        "主板报警声",
+        "自检蜂鸣",
+        "一长两短",
+        "三短一长",
+        "蜂鸣代码",
+        "开机报警"
+      ],
+      "severity": "high",
+      "plain": "开机那几声滴滴是主板在告诉你哪个部件没通过自检。",
+      "meaning": "蜂鸣代码由 BIOS 厂商定义，规律一般是：连续短响→内存问题；一长两短→显卡问题；一长一短或反复长响→主板/供电；无任何声音且不亮→供电或主板。听到几声、长短顺序就是诊断信息，比盲拆有效。",
+      "causes": [
+        "内存未插紧或金手指氧化",
+        "显卡未插紧或供电未接",
+        "主板供电或 CPU 供电异常",
+        "键盘/外设短路触发保护",
+        "主板或 CPU 故障"
+      ],
+      "fixes": [
+        {
+          "title": "先数清长短与次数",
+          "detail": "记下几声、几长几短，去主板厂商官网查对应的 AMI/Award 蜂鸣含义。"
+        },
+        {
+          "title": "重插内存并只留一条",
+          "detail": "断电后重插内存，先只插一条在第二槽试开机，能亮就逐条加回。"
+        },
+        {
+          "title": "检查显卡与供电",
+          "detail": "重插显卡，确认 PCIe 供电插到底，显示器线接在显卡而不是主板。"
+        },
+        {
+          "title": "最小系统法",
+          "detail": "只留 CPU、一条内存、主板、电源开机，能亮再逐个加回设备定位故障件。"
+        },
+        {
+          "title": "清 CMOS 再试",
+          "detail": "断电取下电池或用跳线清 CMOS，恢复出厂设置后开机，排除设置错误。"
+        }
+      ],
+      "keywords": [
+        "蜂鸣",
+        "滴滴",
+        "自检",
+        "点不亮"
+      ],
+      "tags": [
+        "硬件",
+        "主板"
+      ]
+    },
+    {
+      "id": "hardware-gpu-artifacts",
+      "category": "hardware",
+      "title": "显卡花屏（彩色条纹、方块、乱码）",
+      "codes": [
+        "显卡花屏",
+        "屏幕出现条纹",
+        "彩色方块",
+        "画面撕裂乱码",
+        "显存故障",
+        "花屏"
+      ],
+      "severity": "high",
+      "plain": "屏幕上出现彩色条纹或方块，多半是显存或显卡要出问题。",
+      "meaning": "花屏按出现时机分性质：只在某个游戏里花→多为驱动或该游戏 bug；开机自检就花、进 BIOS 也花→显存/GPU 硬件问题；轻压机身或温度升高才花→虚焊或接触问题。判断标准很简单：换显示器、换线后仍花就是显卡。",
+      "causes": [
+        "显存颗粒故障或虚焊",
+        "GPU 过热导致计算错误",
+        "显卡超频显存过度",
+        "PCIe 插槽接触不良",
+        "显示器或视频线材问题（需排除）"
+      ],
+      "fixes": [
+        {
+          "title": "先排除显示器和线",
+          "detail": "换一根 HDMI/DP 线、换显示器、换接口，进 BIOS 看是否也花；BIOS 里也花就与驱动无关。"
+        },
+        {
+          "title": "恢复默认频率并降温",
+          "detail": "关掉显存超频，清灰换硅脂，观察高温时是否更容易花。"
+        },
+        {
+          "title": "重插显卡清金手指",
+          "detail": "断电拔卡，橡皮擦金手指，插紧并确认供电到位。"
+        },
+        {
+          "title": "DDU 重装驱动验证",
+          "detail": "干净重装官方驱动，若只在特定程序花屏，多为软件侧问题。"
+        },
+        {
+          "title": "硬件故障需送修",
+          "detail": "BIOS 阶段就花屏基本是显存/GPU 故障，走保修或更换显卡。"
+        }
+      ],
+      "keywords": [
+        "花屏",
+        "条纹",
+        "显存",
+        "显卡"
+      ],
+      "tags": [
+        "硬件",
+        "显卡"
+      ]
+    },
+    {
+      "id": "hardware-screen-flicker",
+      "category": "hardware",
+      "title": "屏幕闪烁（亮度抖动、间歇黑屏）",
+      "codes": [
+        "屏幕闪烁",
+        "屏幕一闪一闪",
+        "亮度忽明忽暗",
+        "间歇黑屏",
+        "闪屏",
+        "屏幕抖动"
+      ],
+      "severity": "medium",
+      "plain": "屏幕一闪一闪，可能是刷新率、线材或驱动的问题。",
+      "meaning": "闪烁要分清三种：整屏规律明暗变化（多为 PWM 调光或刷新率/面板问题）、间歇性黑屏 1 秒（多为线材、接口或 TDR）、画面撕裂抖动（多为驱动或多显示器同步）。外接屏闪、笔记本内屏不闪，就说明问题在显卡输出或线材上。",
+      "causes": [
+        "刷新率与面板不匹配或线材带宽不足",
+        "HDMI/DP 线材劣化或接口松动",
+        "显卡驱动与显示器 EDID 不兼容",
+        "面板背光或排线故障",
+        "电源干扰或接地不良"
+      ],
+      "fixes": [
+        {
+          "title": "先换线换口排除",
+          "detail": "换一根认证线材、换显卡上另一个输出口，笔记本再换内屏/外接屏对比。"
+        },
+        {
+          "title": "把刷新率与分辨率设成原生值",
+          "detail": "显示设置里选显示器原生分辨率与最高支持刷新率，关掉「可变刷新率」试一次。"
+        },
+        {
+          "title": "更新或回滚显卡驱动",
+          "detail": "显示器相关闪烁常由驱动版本引起，换一个版本对比。"
+        },
+        {
+          "title": "关掉自适应亮度与省电",
+          "detail": "电源选项关「启用自适应亮度」，笔记本关厂商的护眼/自动亮度功能。"
+        },
+        {
+          "title": "内屏闪且换线无效就查排线",
+          "detail": "轻压屏幕下边框看是否变化，是排线或面板问题，需要维修。"
+        }
+      ],
+      "keywords": [
+        "闪屏",
+        "黑屏",
+        "刷新率",
+        "显示器"
+      ],
+      "tags": [
+        "硬件",
+        "显示"
+      ]
+    },
+    {
+      "id": "hardware-bsod-reboot-loop",
+      "category": "hardware",
+      "title": "蓝屏后自动重启循环（进不了桌面）",
+      "codes": [
+        "蓝屏重启循环",
+        "开机蓝屏又重启",
+        "反复蓝屏",
+        "无限重启",
+        "蓝屏进不去系统",
+        "自动修复循环"
+      ],
+      "severity": "critical",
+      "plain": "一开机就蓝屏重启，来回循环，进不了桌面。",
+      "meaning": "循环的机制是：蓝屏 → 系统按设置自动重启 → 加载同一批驱动/更新 → 再次蓝屏。关键是打断循环拿到证据：关自动重启看 stop code，或进安全模式/恢复环境看最近装了什么。日志里通常能找到连续的 BugCheck 1001 与 Kernel-Power 41。",
+      "causes": [
+        "刚更新的驱动或补丁不兼容",
+        "内存条或硬盘故障",
+        "系统文件损坏",
+        "存储控制器驱动（AHCI/RAID）切换错误",
+        "超频或供电不稳"
+      ],
+      "fixes": [
+        {
+          "title": "先关自动重启看清 stop code",
+          "detail": "能进系统就取消「自动重新启动」；进不去就在恢复环境里操作，把 0x000000XX 记下来。"
+        },
+        {
+          "title": "进安全模式卸载最近的驱动/更新",
+          "detail": "开机按 F8 或从恢复环境进入安全模式，卸载最近安装的显卡驱动与最新补丁。"
+        },
+        {
+          "title": "恢复环境里修系统文件",
+          "detail": "WinRE 命令提示符执行 sfc /scannow 与 chkdsk C: /f /r。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "系统还原或卸载更新",
+          "detail": "用「卸载最新的质量更新」「系统还原」回到出问题之前的时间点。"
+        },
+        {
+          "title": "硬件交叉验证",
+          "detail": "内存单条测试、硬盘换线、BIOS 恢复默认；仍循环就重装系统，重装也蓝屏则是硬件问题。"
+        }
+      ],
+      "keywords": [
+        "蓝屏循环",
+        "无限重启",
+        "进不去系统",
+        "安全模式"
+      ],
+      "tags": [
+        "硬件",
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "hardware-stuck-vendor-logo",
+      "category": "hardware",
+      "title": "开机卡在厂商 Logo（转圈不动）",
+      "codes": [
+        "卡在开机 logo",
+        "开机卡住不动",
+        "卡在品牌标志",
+        "开机转圈卡死",
+        "LOGO 界面卡住",
+        "开机无响应"
+      ],
+      "severity": "high",
+      "plain": "开机画面卡在品牌标志，系统根本没往下走。",
+      "meaning": "这个阶段 Windows 还没接管，卡住说明自检后加载引导或早期驱动时挂住了：可能是外接设备（U 盘、移动硬盘）让 BIOS 反复枚举、也可能是硬盘识别慢、内存训练失败，或引导文件损坏。区分方法：能进 BIOS 说明主板基本正常。",
+      "causes": [
+        "插着 U 盘/移动硬盘/坏卡导致枚举卡住",
+        "硬盘识别慢或掉盘",
+        "内存训练/超频不稳",
+        "引导文件或 BCD 损坏",
+        "外接设备或扩展卡故障"
+      ],
+      "fixes": [
+        {
+          "title": "拔掉所有外接设备再开机",
+          "detail": "U 盘、读卡器、移动硬盘、打印机全拔，只留键鼠；很多「卡 LOGO」就是这么解决的。"
+        },
+        {
+          "title": "等 3~5 分钟看是否只是慢",
+          "detail": "老机器配机械盘时确实很慢；若每次都超过 5 分钟，就是真卡住。"
+        },
+        {
+          "title": "进 BIOS 看硬盘是否被识别",
+          "detail": "BIOS 里看不到硬盘就是盘或线的问题；能看到但系统卡住则是引导/驱动问题。"
+        },
+        {
+          "title": "恢复 BIOS 默认设置",
+          "detail": "关掉超频与 XMP，Load Defaults 后再开机，排除内存训练失败。"
+        },
+        {
+          "title": "修复引导",
+          "detail": "进恢复环境执行 bootrec /fixboot、bootrec /rebuildbcd，或 bootrec /fixmbr。",
+          "cmd": "bootrec /rebuildbcd"
+        }
+      ],
+      "keywords": [
+        "卡 LOGO",
+        "开机卡住",
+        "自检",
+        "引导"
+      ],
+      "tags": [
+        "硬件",
+        "启动"
+      ]
+    },
+    {
+      "id": "hardware-winre-only",
+      "category": "hardware",
+      "title": "开机只进恢复环境（自动修复失败）",
+      "codes": [
+        "只进恢复环境",
+        "自动修复失败",
+        "蓝屏 recovery",
+        "开机进入蓝色选项界面",
+        "SrtTrail.txt",
+        "无法启动系统"
+      ],
+      "severity": "critical",
+      "plain": "系统起不来了，只能进那个蓝色修复界面。",
+      "meaning": "进恢复环境说明引导阶段能走通，但系统分区加载或启动项检查失败，Windows 自动进入 WinRE 并尝试「自动修复」。真正的线索在 C:\\Windows\\System32\\Logfiles\\Srt\\SrtTrail.txt，里面会写是哪个文件、哪个补丁导致启动失败。",
+      "causes": [
+        "启动文件或注册表配置损坏",
+        "最近的更新/驱动导致启动失败",
+        "系统盘出现坏道或读取错误",
+        "分区表/引导配置异常",
+        "磁盘控制器模式被改（AHCI/RAID）"
+      ],
+      "fixes": [
+        {
+          "title": "先读 SrtTrail.txt",
+          "detail": "在恢复环境的命令提示符里查看 C:\\Windows\\System32\\Logfiles\\Srt\\SrtTrail.txt，它会点名失败的驱动或补丁。"
+        },
+        {
+          "title": "卸载最近的更新",
+          "detail": "恢复环境 → 疑难解答 → 高级选项 → 卸载更新，先卸质量更新再试功能更新。"
+        },
+        {
+          "title": "修系统文件与磁盘",
+          "detail": "命令提示符执行 chkdsk C: /f /r 与 sfc /scannow /offbootdir=C:\\ /offwindir=C:\\Windows。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "检查 BIOS 存储模式",
+          "detail": "确认 SATA 模式与装机时一致（AHCI/RAID/Intel RST），改过就会直接无法启动。"
+        },
+        {
+          "title": "系统还原或重置",
+          "detail": "有还原点先还原；不行就「保留文件重置」，仍失败则考虑重装并检查硬盘健康。"
+        }
+      ],
+      "keywords": [
+        "恢复环境",
+        "自动修复",
+        "起不来",
+        "SrtTrail"
+      ],
+      "tags": [
+        "硬件",
+        "启动"
+      ]
+    },
+    {
+      "id": "performance-disk-100-percent",
+      "category": "performance",
+      "title": "磁盘 100% 占用（系统卡到不能用）",
+      "codes": [
+        "磁盘 100%",
+        "磁盘占用 100",
+        "硬盘占用满",
+        "磁盘一直 100",
+        "System 占用磁盘",
+        "磁盘队列长"
+      ],
+      "severity": "high",
+      "plain": "硬盘一直在满负荷读写，所以点什么都要等。",
+      "meaning": "任务管理器里磁盘活动时间长期 100%、响应时间几百毫秒以上，电脑就会「点什么都没反应」。常见元凶是 Windows 更新/索引/杀软扫描、SysMain 预读、页面文件频繁换页，以及机械盘本身太慢；SSD 上出现通常是后台任务或驱动问题。",
+      "causes": [
+        "Windows 更新或 Defender 全盘扫描",
+        "Windows Search 索引重建",
+        "SysMain（超级预读）与低内存换页",
+        "机械硬盘本身随机读写太慢",
+        "存储驱动异常或硬盘坏道"
+      ],
+      "fixes": [
+        {
+          "title": "先看是谁在占盘",
+          "detail": "任务管理器 → 性能 → 打开资源监视器 → 磁盘，按「总字节/秒」排序，看清是 svchost、System 还是某个软件。"
+        },
+        {
+          "title": "关掉不必要的后台服务",
+          "detail": "机械盘机器可把 SysMain 与 Windows Search 改为手动；SSD 机器保留 SysMain 影响不大。"
+        },
+        {
+          "title": "让更新和扫描错峰跑",
+          "detail": "设置活动时间，把 Defender 扫描与更新安装安排在不用电脑的时段。"
+        },
+        {
+          "title": "查硬盘健康与队列",
+          "detail": "Get-PhysicalDisk | Get-StorageReliabilityCounter 看响应与错误；有 Disk 153/129 就是硬件侧问题。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter"
+        },
+        {
+          "title": "机械盘换 SSD",
+          "detail": "如果系统盘还是机械硬盘，换 SSD 是唯一根治办法，其它都是缓解。"
+        }
+      ],
+      "keywords": [
+        "磁盘 100",
+        "卡顿",
+        "占用高",
+        "响应慢"
+      ],
+      "tags": [
+        "性能",
+        "存储"
+      ]
+    },
+    {
+      "id": "performance-memory-high",
+      "category": "performance",
+      "title": "内存占用莫名升高（没开几个程序就满了）",
+      "codes": [
+        "内存占用高",
+        "内存一直涨",
+        "内存泄漏",
+        "内存 90%",
+        "没开程序内存就满",
+        "提交内存过高"
+      ],
+      "severity": "medium",
+      "plain": "没开几个程序内存就快满了，多半是有程序在漏内存。",
+      "meaning": "要区分三种情况：工作集高但有上限（正常缓存）、持续单调上涨不回落（内存泄漏）、提交内存远超物理内存（页面文件频繁换页，导致卡顿）。看「提交大小」比看「使用中」更能判断是否真的不够用。",
+      "causes": [
+        "某软件内存泄漏（浏览器标签、驱动工具、同步盘）",
+        "驱动非分页池泄漏",
+        "开机自启程序过多",
+        "虚拟机/容器占用",
+        "页面文件被关闭或设得太小"
+      ],
+      "fixes": [
+        {
+          "title": "按提交大小排序找元凶",
+          "detail": "资源监视器或任务管理器详细信息页，按「提交大小」排序，涨得最快的就是泄漏源。"
+        },
+        {
+          "title": "查非分页池是否异常",
+          "detail": "用 RAMMap 看 Nonpaged Pool 是否涨到几个 GB；异常多为驱动泄漏，需要更新/卸载可疑驱动。"
+        },
+        {
+          "title": "精简开机自启",
+          "detail": "任务管理器 → 启动，禁用不需要的；同步盘、驱动助手、游戏平台是重灾区。"
+        },
+        {
+          "title": "确认页面文件没被关",
+          "detail": "系统属性 → 高级 → 性能设置 → 高级 → 虚拟内存，保持系统管理大小，别手动关掉。"
+        },
+        {
+          "title": "跑内存检测排除硬件",
+          "detail": "内存条故障也会表现为总量异常或频繁崩溃，用 mdsched.exe 查一次。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "内存占用",
+        "内存泄漏",
+        "卡顿",
+        "提交内存"
+      ],
+      "tags": [
+        "性能",
+        "内存"
+      ]
+    },
+    {
+      "id": "performance-slow-boot",
+      "category": "performance",
+      "title": "开机慢（进桌面要几分钟）",
+      "codes": [
+        "开机慢",
+        "开机很久",
+        "启动慢",
+        "进桌面慢",
+        "开机一分钟以上",
+        "启动项太多"
+      ],
+      "severity": "medium",
+      "plain": "开机要等很久才进桌面，通常是启动项和服务太多。",
+      "meaning": "开机耗时要分两段看：BIOS 自检阶段（厂商 Logo 停留）和系统加载阶段（转圈到桌面）。前者是硬件/外设问题，后者是启动项、服务和磁盘速度问题。用事件日志的 6005/6006 时间差，能量出系统段到底花了多久。",
+      "causes": [
+        "启动项与自启服务过多",
+        "机械硬盘或慢速 SSD",
+        "快速启动异常导致回退冷启动",
+        "杀软开机全盘扫描",
+        "驱动初始化慢或服务超时（7009/7011）"
+      ],
+      "fixes": [
+        {
+          "title": "先量出到底花了多久",
+          "detail": "用 6006（关机）与 6005（开机）的时间差估算系统加载耗时，超过 90 秒就不正常。"
+        },
+        {
+          "title": "精简启动项",
+          "detail": "任务管理器 → 启动应用，禁用不必要项；再在 services.msc 把非必要第三方服务改为手动。"
+        },
+        {
+          "title": "查启动耗时明细",
+          "detail": "事件查看器 → 应用程序和服务日志 → Microsoft → Windows → Diagnostics-Performance，看开机耗时排行。"
+        },
+        {
+          "title": "确认快速启动状态",
+          "detail": "powercfg /h off 后对比开机时间，若关掉反而更快，说明快速启动状态已损坏。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "系统盘换 SSD 并留足空间",
+          "detail": "机械盘做系统盘注定慢；SSD 也别用到只剩几 GB，会影响写入与开机。"
+        }
+      ],
+      "keywords": [
+        "开机慢",
+        "启动项",
+        "进桌面",
+        "启动时间"
+      ],
+      "tags": [
+        "性能",
+        "启动"
+      ]
+    },
+    {
+      "id": "performance-game-stutter",
+      "category": "performance",
+      "title": "游戏卡顿掉帧（帧数忽高忽低）",
+      "codes": [
+        "游戏卡顿",
+        "掉帧",
+        "帧数不稳定",
+        "1% low 低",
+        "游戏一顿一顿",
+        "卡帧"
+      ],
+      "severity": "medium",
+      "plain": "帧数忽高忽低，画面一顿一顿的。",
+      "meaning": "平均帧高但感觉卡，通常是帧生成时间不稳（1% low 低）：可能是 CPU 单核瓶颈、内存频率不足、显存不够、后台占用磁盘，或显卡降频。用帧生成时间曲线看抖动，比看平均 FPS 有用。",
+      "causes": [
+        "CPU 单核瓶颈或后台程序抢占",
+        "内存容量/频率不足或双通道未开",
+        "显存不足导致贴图换入换出",
+        "GPU 过热降频或功耗墙",
+        "后台下载/更新占用磁盘"
+      ],
+      "fixes": [
+        {
+          "title": "先看帧生成时间与占用",
+          "detail": "用 CapFrameX 或游戏内叠加显示，观察 GPU 占用是否掉到 80% 以下、CPU 单核是否打满。"
+        },
+        {
+          "title": "确认双通道与内存频率",
+          "detail": "任务管理器 → 性能 → 内存，看「插槽已使用」是否为 2、速度是否达到标称。"
+        },
+        {
+          "title": "关后台下载与录制",
+          "detail": "暂停 Steam/网盘下载，关掉录屏与浏览器硬件加速，减少磁盘与 CPU 抢占。"
+        },
+        {
+          "title": "查温度与降频",
+          "detail": "HWiNFO 记录游戏时 GPU/CPU 频率与温度，掉频就是散热或功耗墙问题。"
+        },
+        {
+          "title": "调画质换稳定",
+          "detail": "降纹理质量（显存）与阴影（CPU），比一味降分辨率更能改善 1% low。"
+        }
+      ],
+      "keywords": [
+        "掉帧",
+        "卡顿",
+        "游戏",
+        "帧数"
+      ],
+      "tags": [
+        "性能",
+        "游戏"
+      ]
+    }
+  ]
+}

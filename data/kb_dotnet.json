@@ -1,0 +1,2266 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "dotnet-dllnotfound",
+      "category": "dotnet",
+      "title": "System.DllNotFoundException 找不到 DLL",
+      "codes": [
+        "System.DllNotFoundException",
+        "DllNotFoundException",
+        "Unable to load DLL",
+        "无法加载 DLL",
+        "找不到指定的模块",
+        "HRESULT: 0x8007007E",
+        "异常来自 HRESULT:0x8007007E"
+      ],
+      "severity": "high",
+      "plain": "程序要用的一个系统组件没装，或位数不对。",
+      "meaning": "托管代码通过 P/Invoke 调用一个本机 DLL，但加载器在搜索路径里找不到该文件，或找到的是错误位数（x86/x64）的同名文件。CLR 把 Win32 的 ERROR_MOD_NOT_FOUND 包装成 DllNotFoundException 抛出。异常文本里的 DLL 名字就是要找的那个文件，缺的往往不是它本身，而是它依赖的 VC++ 运行库。",
+      "causes": [
+        "缺少 VC++ 运行库（VCRUNTIME140.dll 等），被调用的 DLL 自己加载失败",
+        "程序是 32 位而 DLL 是 64 位（或反过来），位数不匹配",
+        "DLL 被杀软/EDR 隔离或删除",
+        "安装路径含中文、特殊字符或过长，加载器解析失败",
+        "只复制了 exe 没复制同目录的依赖 DLL，或注册表指向了旧的安装路径"
+      ],
+      "fixes": [
+        {
+          "title": "先看异常里点名的 DLL",
+          "detail": "把弹窗或日志里的 DLL 文件名记下来，在资源管理器搜索整台机器有没有这个文件，确认是缺失还是存在但加载失败。",
+          "cmd": "where /r C:\\ VCRUNTIME140.dll"
+        },
+        {
+          "title": "补齐 VC++ 运行库",
+          "detail": "装 2015-2022 的 x64 与 x86 两个版本（很多程序仍带 32 位组件），装完重启。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "核对位数",
+          "detail": "任务管理器看进程有没有「32 位」标记，再确认程序目录里的 DLL 位数一致；64 位系统上跑 32 位程序时不要替换成 x64 的 DLL。"
+        },
+        {
+          "title": "换到纯英文短路径重试",
+          "detail": "把整个程序目录移动到 C:\\App\\ 这类无中文无空格的路径，重新运行。"
+        },
+        {
+          "title": "重装软件并排除杀软误杀",
+          "detail": "从杀软隔离区恢复被删的 DLL，把程序目录加入排除项后重新安装。"
+        }
+      ],
+      "keywords": [
+        "缺少dll",
+        "运行库",
+        "DllNotFoundException",
+        "找不到指定的模块",
+        "0x8007007E",
+        "无法加载DLL"
+      ],
+      "tags": [
+        "软件",
+        "运行库"
+      ]
+    },
+    {
+      "id": "dotnet-badimageformat",
+      "category": "dotnet",
+      "title": "System.BadImageFormatException 格式不正确的程序",
+      "codes": [
+        "System.BadImageFormatException",
+        "BadImageFormatException",
+        "试图加载格式不正确的程序",
+        "An attempt was made to load a program with an incorrect format",
+        "不是有效的 Win32 应用程序",
+        "HRESULT: 0x8007000B"
+      ],
+      "severity": "high",
+      "plain": "32 位和 64 位对不上，组件加载不了。",
+      "meaning": "CLR 读到了 PE 头，但目标程序集的平台目标与当前进程位数冲突，或文件根本不是合法的 .NET 程序集（比如把本机 DLL 当托管程序集加载）。常见于 AnyCPU 程序调用了仅 x86 的第三方组件，或在 64 位进程里加载 32 位本机库。",
+      "causes": [
+        "AnyCPU 程序在 64 位下运行，却引用了 x86-only 的组件",
+        "本机 DLL 与本机位数不符，被当作托管程序集加载",
+        "程序集文件损坏或下载不完整（大小不对）",
+        "把 32 位的 COM/ODBC 驱动装在了 64 位进程里调用",
+        "混淆/加壳后的程序集被 CLR 判定为非法映像"
+      ],
+      "fixes": [
+        {
+          "title": "确认进程位数",
+          "detail": "任务管理器详细信息里看该进程是否标注「32 位」，再对照报错组件应属的位数。"
+        },
+        {
+          "title": "用 corflags 看平台目标",
+          "detail": "开发者可用 corflags 查看程序集是 AnyCPU、x86 还是 x64，据此决定强制 32 位运行还是换组件。",
+          "cmd": "corflags App.exe"
+        },
+        {
+          "title": "以 32 位方式启动",
+          "detail": "给启动快捷方式加环境变量强制 32 位，或在项目里把平台目标改为 x86 后重新编译。"
+        },
+        {
+          "title": "换成位数匹配的驱动/组件",
+          "detail": "64 位进程只能加载 64 位本机库；数据库、打印、加密狗类组件要装对应位数的版本。"
+        },
+        {
+          "title": "重新获取完整文件",
+          "detail": "删除并重新安装出问题的程序集，校验文件大小与哈希是否与官方一致。"
+        }
+      ],
+      "keywords": [
+        "BadImageFormatException",
+        "格式不正确",
+        "32位64位",
+        "不是有效的Win32应用程序",
+        "0x8007000B"
+      ],
+      "tags": [
+        "软件",
+        "位数"
+      ]
+    },
+    {
+      "id": "dotnet-filenotfound",
+      "category": "dotnet",
+      "title": "System.IO.FileNotFoundException 找不到文件或程序集",
+      "codes": [
+        "System.IO.FileNotFoundException",
+        "FileNotFoundException",
+        "未能加载文件或程序集",
+        "Could not load file or assembly",
+        "系统找不到指定的文件",
+        "HRESULT: 0x80070002"
+      ],
+      "severity": "high",
+      "plain": "程序要找的文件或组件不在了。",
+      "meaning": "代码里按路径打开文件，或 CLR 按程序集名解析依赖时，目标在探测路径下不存在。程序集版本的报错会带上「或它的某一个依赖项」，说明缺的是被引用链上更深处的一个 DLL。相对路径依赖当前工作目录，从快捷方式或其他目录启动时最容易触发。",
+      "causes": [
+        "程序目录缺少依赖 DLL，或安装被中途取消",
+        "从压缩包直接运行，解压不完整",
+        "以服务/计划任务方式启动，工作目录不对导致相对路径失效",
+        "依赖的第三方组件只装了主程序没装附加包",
+        "文件被清理软件/杀软删除"
+      ],
+      "fixes": [
+        {
+          "title": "读完整异常信息",
+          "detail": "展开「详细」或看事件查看器里的 .NET Runtime 条目，异常文本通常直接写了缺失的文件名或程序集全名。"
+        },
+        {
+          "title": "从原始安装包重装到默认目录",
+          "detail": "卸载后重新安装，不要手工搬运 exe；安装到 Program Files 下避免权限与路径问题。"
+        },
+        {
+          "title": "检查启动时的工作目录",
+          "detail": "计划任务里显式设置「起始于」目录，快捷方式的起始位置填程序所在目录。"
+        },
+        {
+          "title": "开启程序集绑定日志定位",
+          "detail": "开发者可用 fuslogvw 打开绑定日志，复现后查看 CLR 到底在哪些目录找过、找的是哪个版本。"
+        },
+        {
+          "title": "补齐依赖组件",
+          "detail": "按官方文档安装对应的 SDK/运行库/附加模块，不要只拷贝单个 dll。"
+        }
+      ],
+      "keywords": [
+        "FileNotFoundException",
+        "未能加载文件或程序集",
+        "找不到文件",
+        "0x80070002",
+        "缺少依赖"
+      ],
+      "tags": [
+        "软件",
+        "依赖"
+      ]
+    },
+    {
+      "id": "dotnet-fileload",
+      "category": "dotnet",
+      "title": "System.IO.FileLoadException 文件已加载或加载被阻止",
+      "codes": [
+        "System.IO.FileLoadException",
+        "FileLoadException",
+        "无法加载文件或程序集",
+        "Could not load file or assembly",
+        "另一个程序正在使用此文件，进程无法访问",
+        "HRESULT: 0x80070020"
+      ],
+      "severity": "high",
+      "plain": "文件在，但被占用或被策略拦下加载。",
+      "meaning": "文件确实存在，CLR 却没能把它装进进程：要么正被其他进程独占（0x80070020 共享冲突），要么版本/强名称校验不通过，要么被安全策略或文件完整性机制阻止。与 FileNotFoundException 的区别是「有文件但打不开」，所以修法偏向解锁、解除阻止、统一版本。",
+      "causes": [
+        "DLL 被另一个进程（旧实例、杀软扫描、同步盘）独占占用",
+        "同一程序集被加载了两个不同版本，强名称冲突",
+        "文件从网络/压缩包拷贝，带有「来自其他计算机」标记被阻止",
+        "杀软实时防护在加载瞬间锁定文件",
+        "程序集被替换成签名不符的文件，强名称验证失败"
+      ],
+      "fixes": [
+        {
+          "title": "先彻底结束残留进程",
+          "detail": "任务管理器结束同名进程，必要时重启再运行；同步盘（OneDrive/坚果云）目录里的程序先暂停同步。",
+          "cmd": "Get-Process App -ErrorAction SilentlyContinue | Stop-Process -Force"
+        },
+        {
+          "title": "解除文件阻止标记",
+          "detail": "对程序目录批量解除「来自其他计算机」标记，或右键文件属性勾选「取消阻止」。",
+          "cmd": "Get-ChildItem -Path 'C:\\App' -Recurse -File | Unblock-File"
+        },
+        {
+          "title": "清空重复版本",
+          "detail": "在程序目录和 GAC 里排查同一个 DLL 的多个版本，只保留程序要求的那个版本。"
+        },
+        {
+          "title": "把程序移出被实时扫描的目录",
+          "detail": "从下载目录、Temp、压缩包临时目录移到本地固定目录再运行。"
+        }
+      ],
+      "keywords": [
+        "FileLoadException",
+        "文件被占用",
+        "无法加载文件或程序集",
+        "0x80070020",
+        "解除阻止"
+      ],
+      "tags": [
+        "软件",
+        "文件占用"
+      ]
+    },
+    {
+      "id": "dotnet-typeinitialization",
+      "category": "dotnet",
+      "title": "System.TypeInitializationException 类型初始值设定项引发异常",
+      "codes": [
+        "System.TypeInitializationException",
+        "TypeInitializationException",
+        "类型的初始值设定项引发异常",
+        "The type initializer for threw an exception",
+        "静态构造函数抛出异常"
+      ],
+      "severity": "high",
+      "plain": "程序初始化某模块时就失败了，真错在里面。",
+      "meaning": "某个类的静态构造函数（或静态字段初始化）抛了异常，CLR 把它包成 TypeInitializationException 再抛出。这一层只是外壳，真正原因在 InnerException 里，通常是配置读取失败、DLL 缺失、数据库/网络连接在静态初始化时就建立失败。同一个类型一旦初始化失败，本进程内再访问都直接报这个错。",
+      "causes": [
+        "静态初始化时加载本机 DLL 或资源失败（内层常是 DllNotFoundException）",
+        "静态构造里读配置文件/注册表，键不存在或格式错误",
+        "静态构造里连数据库或请求网络，环境不通直接抛错",
+        "缺少运行库或框架版本，静态初始化第一步就失败",
+        "多线程同时触发静态初始化，内部状态未就绪"
+      ],
+      "fixes": [
+        {
+          "title": "展开 InnerException 找真因",
+          "detail": "看完整异常链（控制台、日志或事件查看器里的 .NET Runtime 条目），最内层才是要修的问题。"
+        },
+        {
+          "title": "核对配置文件",
+          "detail": "检查程序目录下的 .config/.json/.ini 是否存在、是否被改坏、连接字符串与路径是否指向本机真实存在的资源。"
+        },
+        {
+          "title": "补齐运行库与组件",
+          "detail": "按内层异常提示安装对应 .NET 运行时或 VC++ 运行库，再重启程序。"
+        },
+        {
+          "title": "重置用户配置",
+          "detail": "把程序配置目录（如 %AppData%\\厂商\\产品）改名备份，让程序重建默认配置后再试。"
+        },
+        {
+          "title": "用干净账户验证",
+          "detail": "新建一个本地管理员账户登录运行，能排除用户级配置/权限损坏。"
+        }
+      ],
+      "keywords": [
+        "TypeInitializationException",
+        "类型初始值设定项",
+        "静态构造函数",
+        "初始化失败"
+      ],
+      "tags": [
+        "软件",
+        "初始化"
+      ]
+    },
+    {
+      "id": "dotnet-nullreference",
+      "category": "dotnet",
+      "title": "System.NullReferenceException 未将对象引用设置到对象的实例",
+      "codes": [
+        "System.NullReferenceException",
+        "NullReferenceException",
+        "未将对象引用设置到对象的实例",
+        "Object reference not set to an instance of an object",
+        "空引用"
+      ],
+      "severity": "high",
+      "plain": "程序要用一个空对象，运行时崩了。",
+      "meaning": "代码访问了一个值为 null 的引用上的成员。这是纯托管层的逻辑错误，跟系统环境无关，用户侧几乎无法「修好」，只能靠换版本、换操作路径或规避触发条件。若报错出现在特定操作（打开某文件、点某个按钮）之后，说明该分支没做空值判断。",
+      "causes": [
+        "程序 bug：某分支未判空，特定输入/数据触发",
+        "数据文件损坏或字段缺失，反序列化后对象为空",
+        "插件/扩展返回了空结果，主程序未处理",
+        "旧版本程序在新版系统/新版运行库上的行为差异",
+        "多线程访问未初始化完成的共享对象"
+      ],
+      "fixes": [
+        {
+          "title": "定位触发动作",
+          "detail": "回忆崩溃前一步操作，换一种路径完成同样的事（先另存为、先清空缓存、换文件），多数能绕过该分支。"
+        },
+        {
+          "title": "升级到最新版本",
+          "detail": "这类崩溃通常在新版本已修复，先检查更新或到官方发布页取最新安装包。"
+        },
+        {
+          "title": "清理配置与缓存后重试",
+          "detail": "备份并删除程序配置/缓存目录，让程序以默认状态运行，排除损坏数据引起的空对象。"
+        },
+        {
+          "title": "禁用第三方插件",
+          "detail": "逐个关闭扩展、宏、脚本加载项，找出返回空结果的那个。"
+        },
+        {
+          "title": "收集日志反馈作者",
+          "detail": "开源项目请把完整堆栈（含方法名与行号）提到 issue，这是唯一能根治的途径。"
+        }
+      ],
+      "keywords": [
+        "NullReferenceException",
+        "空引用",
+        "未将对象引用设置到对象的实例",
+        "程序崩溃"
+      ],
+      "tags": [
+        "软件",
+        "程序缺陷"
+      ]
+    },
+    {
+      "id": "dotnet-indexoutofrange",
+      "category": "dotnet",
+      "title": "System.IndexOutOfRangeException 索引超出数组界限",
+      "codes": [
+        "System.IndexOutOfRangeException",
+        "IndexOutOfRangeException",
+        "索引超出了数组界限",
+        "Index was outside the bounds of the array",
+        "数组越界"
+      ],
+      "severity": "medium",
+      "plain": "程序读数据读过了头，越界崩了。",
+      "meaning": "代码用超出数组/列表长度的下标访问元素。典型来源是解析文件或网络数据时，实际字段数少于代码假设的个数，于是读到末尾之外。它几乎总是由「输入数据的形状与预期不符」触发，所以换成结构完整的输入常常就不再崩。",
+      "causes": [
+        "输入文件/CSV/报文缺列少字段，解析代码按固定下标取值",
+        "数据被截断（下载不完整、编码转换丢字符）",
+        "程序 bug：循环边界写错（<= 代替 <）",
+        "旧版程序遇到新格式数据",
+        "多线程并发修改集合导致长度变化"
+      ],
+      "fixes": [
+        {
+          "title": "换一份完整输入验证",
+          "detail": "用官方示例文件或重新导出的数据再试，能复现则是数据问题，不能复现则是程序 bug。"
+        },
+        {
+          "title": "重新下载/重新导出数据",
+          "detail": "确认文件大小与非空行数正确，避免截断文件；CSV 用 UTF-8 保存并检查表头列数。"
+        },
+        {
+          "title": "升级程序版本",
+          "detail": "检查更新，新版本通常加了字段数与边界校验。"
+        },
+        {
+          "title": "附堆栈反馈",
+          "detail": "把异常堆栈与触发用的最小样例数据一起提交给作者或厂商。"
+        }
+      ],
+      "keywords": [
+        "IndexOutOfRangeException",
+        "索引超出数组界限",
+        "数组越界",
+        "数据格式"
+      ],
+      "tags": [
+        "软件",
+        "数据"
+      ]
+    },
+    {
+      "id": "dotnet-outofmemory",
+      "category": "dotnet",
+      "title": "System.OutOfMemoryException 内存不足",
+      "codes": [
+        "System.OutOfMemoryException",
+        "OutOfMemoryException",
+        "引发类型为 System.OutOfMemoryException 的异常",
+        "内存不足",
+        "Insufficient memory to continue the execution of the program",
+        "没有足够的内存继续执行程序"
+      ],
+      "severity": "critical",
+      "plain": "内存不够用，或程序一次要了太大一块。",
+      "meaning": "CLR 无法再分配托管内存，或某次分配的单块内存超过限制。注意：即使系统还有空闲物理内存，32 位进程也会在约 2GB 处撞墙；此外单块超过约 2GB 的对象在默认配置下无法分配。频繁发生说明程序在处理超大文件/结果集时把数据全读进了内存。",
+      "causes": [
+        "32 位进程受 2GB 地址空间限制，处理大文件时耗尽",
+        "一次性把超大文件/查询结果全部读入内存",
+        "内存泄漏：长时间运行后占用持续上涨",
+        "页面文件被禁用或设置过小，提交内存不足",
+        "大对象堆碎片化，找不到连续空间"
+      ],
+      "fixes": [
+        {
+          "title": "先释放内存再重试",
+          "detail": "关闭浏览器等大户、重启电脑后只开该程序，确认是否为「当时机器内存紧张」。"
+        },
+        {
+          "title": "改成小批量处理",
+          "detail": "把大文件拆分、分页导入，避免一次打开几百万行数据。"
+        },
+        {
+          "title": "确认页面文件为系统托管",
+          "detail": "系统属性 → 高级 → 性能设置 → 高级 → 虚拟内存，改为「自动管理」，并保证系统盘有足够空闲空间。"
+        },
+        {
+          "title": "改用 64 位版本",
+          "detail": "安装程序提供的 x64 版本，彻底摆脱 2GB 地址空间限制。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "观察是否为泄漏",
+          "detail": "任务管理器盯着进程内存是否只涨不降，若是则升级版本或定时重启服务。"
+        }
+      ],
+      "keywords": [
+        "OutOfMemoryException",
+        "内存不足",
+        "内存溢出",
+        "2GB限制"
+      ],
+      "tags": [
+        "软件",
+        "内存"
+      ]
+    },
+    {
+      "id": "dotnet-stackoverflow",
+      "category": "dotnet",
+      "title": "System.StackOverflowException 堆栈溢出",
+      "codes": [
+        "System.StackOverflowException",
+        "StackOverflowException",
+        "堆栈溢出",
+        "Insufficient stack to continue executing the program safely",
+        "栈溢出，无法继续安全执行程序"
+      ],
+      "severity": "critical",
+      "plain": "程序递归调用停不下来，栈被撑爆。",
+      "meaning": "调用深度超过线程栈上限（默认 1MB）。在 .NET 中这个异常默认无法被 catch，进程会被直接终止，所以通常看不到友好提示，只留下进程消失或「已停止工作」。常见成因是无终止条件的递归、循环引用对象在序列化/比较时无限展开、正则灾难性回溯。",
+      "causes": [
+        "递归缺少终止条件，或终止条件永远不成立",
+        "对象图存在循环引用，序列化/深度比较时无限展开",
+        "正则表达式灾难性回溯，把栈耗尽",
+        "数据里出现异常深的嵌套（JSON/XML 层级过深）",
+        "第三方组件递归处理目录/继承链"
+      ],
+      "fixes": [
+        {
+          "title": "找出触发数据",
+          "detail": "若是处理特定文件才崩，检查该文件是否有循环引用或超深嵌套，换正常文件验证。"
+        },
+        {
+          "title": "升级到修复版本",
+          "detail": "这类问题几乎都是代码缺陷，先查更新日志里是否有 stack overflow / recursion 修复。"
+        },
+        {
+          "title": "限制输入规模",
+          "detail": "拆分超大 JSON/XML，减少嵌套层级，避免一次性深度序列化。"
+        },
+        {
+          "title": "开发者侧改为迭代实现",
+          "detail": "把递归改成显式栈的循环实现，并为递归加深度上限，超限时报可读错误。"
+        }
+      ],
+      "keywords": [
+        "StackOverflowException",
+        "堆栈溢出",
+        "递归",
+        "栈溢出"
+      ],
+      "tags": [
+        "软件",
+        "程序缺陷"
+      ]
+    },
+    {
+      "id": "dotnet-invalidoperation",
+      "category": "dotnet",
+      "title": "System.InvalidOperationException 当前状态下操作无效",
+      "codes": [
+        "System.InvalidOperationException",
+        "InvalidOperationException",
+        "序列不包含任何元素",
+        "Sequence contains no elements",
+        "集合已修改；枚举操作可能无法执行",
+        "Collection was modified",
+        "对象当前状态无效"
+      ],
+      "severity": "medium",
+      "plain": "当前状态下不允许做这个操作。",
+      "meaning": "对象本身没问题，但它在调用这一刻的状态不允许该操作：例如对空序列取 First()、在枚举过程中修改集合、控件未创建句柄就跨线程访问、连接已关闭还去执行命令。信息通常很明确，按提示调整操作顺序或先判断空集合即可。",
+      "causes": [
+        "对空集合调用 First()/Single()/Max() 等聚合方法",
+        "遍历集合的同时增删元素",
+        "后台线程直接操作 UI 控件（跨线程访问）",
+        "连接/流/事务已关闭或未打开就使用",
+        "上一次操作失败后未重置状态就继续下一步"
+      ],
+      "fixes": [
+        {
+          "title": "按提示调整操作顺序",
+          "detail": "确认「先打开再使用」「先等上一步完成再继续」，不要在上一步报错后继续点下一步。"
+        },
+        {
+          "title": "先刷新/重连",
+          "detail": "断开重连数据库或服务、重新加载列表后再执行同一操作。"
+        },
+        {
+          "title": "升级版本",
+          "detail": "序列为空、跨线程访问这类问题多为程序缺陷，检查更新。"
+        },
+        {
+          "title": "开发者侧判空与加锁",
+          "detail": "用 FirstOrDefault 并判空，枚举前 ToList() 快照，UI 更新走 Invoke/BeginInvoke。"
+        }
+      ],
+      "keywords": [
+        "InvalidOperationException",
+        "序列不包含任何元素",
+        "集合已修改",
+        "操作无效"
+      ],
+      "tags": [
+        "软件",
+        "程序缺陷"
+      ]
+    },
+    {
+      "id": "dotnet-unauthorizedaccess",
+      "category": "dotnet",
+      "title": "System.UnauthorizedAccessException 对路径的访问被拒绝",
+      "codes": [
+        "System.UnauthorizedAccessException",
+        "UnauthorizedAccessException",
+        "对路径的访问被拒绝",
+        "Access to the path is denied",
+        "拒绝访问",
+        "HRESULT: 0x80070005"
+      ],
+      "severity": "high",
+      "plain": "没有权限读写这个文件或文件夹。",
+      "meaning": "进程身份对目标路径缺少所需权限，或目标被标记为只读/系统/隐藏，或路径其实是目录而代码当文件写。UAC 未提升、程序装在 Program Files 却要往自身目录写日志、写入被策略限制的根目录，都是典型场景。注意它与 SecurityException 不同：这里是操作系统 ACL 拒绝，不是 .NET 代码访问安全。",
+      "causes": [
+        "程序未以管理员身份运行，却要写 Program Files 或系统目录",
+        "目标文件被设为只读，或被其他账户拥有",
+        "路径指向一个目录而不是文件",
+        "受控文件夹访问（Defender 勒索防护）拦截了写入",
+        "文件正在被占用或所在磁盘为只读/网络只读共享"
+      ],
+      "fixes": [
+        {
+          "title": "换到有写权限的位置",
+          "detail": "把输出目录改到「文档」或 %USERPROFILE% 下，避开 Program Files、C:\\ 根目录和系统目录。"
+        },
+        {
+          "title": "以管理员身份运行一次",
+          "detail": "右键程序 → 以管理员身份运行，验证是否纯权限问题；确认后再决定长期方案。"
+        },
+        {
+          "title": "取消只读并接管所有权",
+          "detail": "文件属性去掉「只读」，必要时在安全选项卡里把自己的账户加为完全控制。",
+          "cmd": "attrib -R \"C:\\App\\data.txt\""
+        },
+        {
+          "title": "检查 Defender 受控文件夹访问",
+          "detail": "Windows 安全中心 → 病毒和威胁防护 → 勒索软件防护，把该程序加入允许列表。"
+        },
+        {
+          "title": "重置目录 ACL",
+          "detail": "对程序数据目录重新继承父级权限，或用 icacls 授予当前用户修改权限。",
+          "cmd": "icacls \"C:\\App\\data\" /grant \"%USERNAME%\":(OI)(CI)M /T"
+        }
+      ],
+      "keywords": [
+        "UnauthorizedAccessException",
+        "拒绝访问",
+        "对路径的访问被拒绝",
+        "0x80070005",
+        "权限"
+      ],
+      "tags": [
+        "软件",
+        "权限"
+      ]
+    },
+    {
+      "id": "dotnet-notsupported",
+      "category": "dotnet",
+      "title": "System.NotSupportedException 不支持此操作或路径格式",
+      "codes": [
+        "System.NotSupportedException",
+        "NotSupportedException",
+        "不支持给定路径的格式",
+        "The given path's format is not supported",
+        "不支持此方法",
+        "Specified method is not supported"
+      ],
+      "severity": "medium",
+      "plain": "程序用了系统或框架不支持的写法。",
+      "meaning": "调用的功能在当前平台、当前框架版本或当前对象上根本没有实现。最常见的是路径里含非法字符（冒号、竖线、通配符）或用 URI 形式（file://、http://）传给只接受本地路径的 API；其次是用了更高版本才有的 API，在旧运行库上抛此异常。",
+      "causes": [
+        "路径含 : * ? \" < > | 等非法字符，或把 URL 当本地路径",
+        "路径中出现意外的引号（复制粘贴带引号）",
+        "程序调用的 API 在该 .NET 版本/该平台上不存在",
+        "对只读流/固定大小集合执行写操作",
+        "在 32 位或非 Windows 平台调用仅特定平台支持的接口"
+      ],
+      "fixes": [
+        {
+          "title": "检查并手输路径",
+          "detail": "不要粘贴带引号的路径，确认没有非法字符，用「浏览」按钮选择而不是手写。"
+        },
+        {
+          "title": "把文件放到本地短路径",
+          "detail": "先复制到 C:\\Temp\\ 下再打开，排除 OneDrive/网络路径/URI 形式引起的问题。"
+        },
+        {
+          "title": "核对运行库版本",
+          "detail": "程序要求的 .NET 版本必须装齐，版本过低会缺 API。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "升级程序",
+          "detail": "若官方已声明支持你的系统与框架版本，更新到最新版可避免这类兼容缺口。"
+        }
+      ],
+      "keywords": [
+        "NotSupportedException",
+        "不支持给定路径的格式",
+        "路径格式",
+        "不支持此方法"
+      ],
+      "tags": [
+        "软件",
+        "路径"
+      ]
+    },
+    {
+      "id": "dotnet-argumentexception",
+      "category": "dotnet",
+      "title": "System.ArgumentException 参数错误",
+      "codes": [
+        "System.ArgumentException",
+        "ArgumentException",
+        "值不在预期范围内",
+        "Value does not fall within the expected range",
+        "参数无效",
+        "Parameter is not valid"
+      ],
+      "severity": "medium",
+      "plain": "传给程序的参数不对，直接报错。",
+      "meaning": "传给方法的实参不满足约束：为空、越界、范围不对、类型不匹配。.NET 会附带 ParamName 指明是哪个参数出错。在应用层面多半体现为「某输入框填了不支持的值」或「命令行参数写错」，改正输入即可。",
+      "causes": [
+        "输入值超出允许范围（如宽度/高度为 0 或负数）",
+        "命令行参数拼写错误或缺少必填项",
+        "选了程序不支持的图片/文件格式",
+        "路径中含非法字符被传给文件 API",
+        "配置项被手工改成非法值"
+      ],
+      "fixes": [
+        {
+          "title": "看 ParamName 定位字段",
+          "detail": "异常信息里的参数名通常对应界面上某个输入项，按提示改成合法值。"
+        },
+        {
+          "title": "恢复默认配置",
+          "detail": "把配置文件删掉或改回默认值，排除手工改动导致的非法参数。"
+        },
+        {
+          "title": "换受支持的输入格式",
+          "detail": "确认文件扩展名与内容匹配（不要只改后缀），必要时先转换格式。"
+        },
+        {
+          "title": "用 --help 确认参数写法",
+          "detail": "命令行工具先看帮助，确认参数名、顺序与是否必填。",
+          "cmd": "App.exe --help"
+        }
+      ],
+      "keywords": [
+        "ArgumentException",
+        "参数错误",
+        "值不在预期范围内",
+        "参数无效"
+      ],
+      "tags": [
+        "软件",
+        "输入"
+      ]
+    },
+    {
+      "id": "dotnet-format",
+      "category": "dotnet",
+      "title": "System.FormatException 输入字符串格式不正确",
+      "codes": [
+        "System.FormatException",
+        "FormatException",
+        "输入字符串的格式不正确",
+        "Input string was not in a correct format",
+        "字符串格式错误",
+        "Guid 应包含带 4 个短划线的 32 位数"
+      ],
+      "severity": "medium",
+      "plain": "该填数字的地方填了文字之类。",
+      "meaning": "字符串到值类型的解析失败：int.Parse、DateTime.Parse、Guid.Parse、Convert.ToInt32 等遇到无法识别的文本。区域性设置也会参与，例如用逗号做小数点的系统解析「1.5」可能失败。修正输入或调整区域格式即可。",
+      "causes": [
+        "输入框里填了非数字字符（空格、全角数字、货币符号）",
+        "CSV/配置文件里有空字段或表头被当成数据",
+        "系统区域格式与数据格式不一致（小数逗号 vs 小数点）",
+        "日期字符串格式与程序预期不符",
+        "剪贴板内容带不可见字符"
+      ],
+      "fixes": [
+        {
+          "title": "检查输入里的非法字符",
+          "detail": "把值复制到记事本看有没有空格、全角字符、千分位逗号，清空后手输测试。"
+        },
+        {
+          "title": "改用程序默认示例格式",
+          "detail": "日期用 yyyy-MM-dd、数字用半角小数点，避免本地化格式。"
+        },
+        {
+          "title": "临时切换系统区域格式验证",
+          "detail": "设置 → 时间和语言 → 语言和区域，把区域格式改为「中文(中国)」或「英语(美国)」再试，确认是否为格式解析问题。"
+        },
+        {
+          "title": "修正数据文件",
+          "detail": "用 Excel/记事本检查可疑列为空或含文本，补齐或删除该行后重新导入。"
+        }
+      ],
+      "keywords": [
+        "FormatException",
+        "输入字符串的格式不正确",
+        "格式错误",
+        "解析失败"
+      ],
+      "tags": [
+        "软件",
+        "输入"
+      ]
+    },
+    {
+      "id": "dotnet-timeout",
+      "category": "dotnet",
+      "title": "System.TimeoutException 操作已超时",
+      "codes": [
+        "System.TimeoutException",
+        "TimeoutException",
+        "操作已超时",
+        "The operation has timed out",
+        "等待操作超时",
+        "This operation returned because the timeout period expired"
+      ],
+      "severity": "medium",
+      "plain": "等太久没回应，程序放弃并报错。",
+      "meaning": "某个同步操作在设定时间内没拿到结果，框架主动放弃并抛出。网络、数据库、消息队列、进程间通信都可能出现。它本身不是崩溃，而是保护机制生效，真正原因是下游慢或不通：DNS 解析慢、防火墙丢包、服务端卡住、连接池耗尽。",
+      "causes": [
+        "目标服务器/数据库响应慢或已停止服务",
+        "网络丢包、代理或防火墙拦截导致连接挂起",
+        "DNS 解析异常，请求卡在解析阶段",
+        "连接池被占满，新请求排队超时",
+        "超时阈值设得过小，正常耗时也会触发"
+      ],
+      "fixes": [
+        {
+          "title": "先确认对端是否可达",
+          "detail": "用浏览器或 telnet 测目标端口，确认服务在跑、端口通、DNS 能解析。",
+          "cmd": "Test-NetConnection -ComputerName example.com -Port 443"
+        },
+        {
+          "title": "绕开代理直连测试",
+          "detail": "临时关闭系统代理/VPN，或在程序里清空代理设置，排除代理导致的挂起。"
+        },
+        {
+          "title": "换网络环境复测",
+          "detail": "用手机热点测试一次，能通则问题在本地网络/公司网关。"
+        },
+        {
+          "title": "调大超时并重试",
+          "detail": "在程序设置里把超时改大（如 30s → 120s），并确认失败会自动重试而不是直接崩。"
+        },
+        {
+          "title": "查服务端状态",
+          "detail": "确认数据库/接口没有锁表、连接数打满或磁盘满，必要时重启对应服务。"
+        }
+      ],
+      "keywords": [
+        "TimeoutException",
+        "操作已超时",
+        "超时",
+        "连接超时"
+      ],
+      "tags": [
+        "软件",
+        "网络"
+      ]
+    },
+    {
+      "id": "dotnet-webexception",
+      "category": "dotnet",
+      "title": "System.Net.WebException 网络请求失败",
+      "codes": [
+        "System.Net.WebException",
+        "WebException",
+        "基础连接已经关闭",
+        "The underlying connection was closed",
+        "远程服务器返回错误",
+        "The remote server returned an error",
+        "无法连接到远程服务器",
+        "Unable to connect to the remote server"
+      ],
+      "severity": "medium",
+      "plain": "程序联网请求失败，连不上或被拒。",
+      "meaning": "HttpWebRequest/WebClient 发起的请求没能完成：连接被对端关闭、TLS 握手失败、返回 4xx/5xx、代理认证失败。老程序在新系统上最常见的两个原因是不再支持 TLS 1.0/1.1，以及默认安全协议未更新导致握手被拒。",
+      "causes": [
+        "服务器已关闭 TLS 1.0/1.1，老程序仍用旧协议",
+        "证书校验失败（自签名、过期、系统时间不对）",
+        "代理需要认证或代理地址错误",
+        "目标返回 401/403/404/500，程序未处理",
+        "本机 DNS/防火墙/杀软拦截了出站连接"
+      ],
+      "fixes": [
+        {
+          "title": "用浏览器/curl 复现同一请求",
+          "detail": "确认服务器本身可用、证书有效；浏览器能开而程序不能，多为 TLS 或代理问题。",
+          "cmd": "curl.exe -I https://example.com"
+        },
+        {
+          "title": "校准系统时间",
+          "detail": "时间偏差过大会让证书校验失败，开启自动同步并立即同步一次。",
+          "cmd": "w32tm /resync"
+        },
+        {
+          "title": "关闭代理或用系统代理",
+          "detail": "IE 选项 → 连接 → 局域网设置里核对代理；程序若有独立代理配置，改成直连测试。"
+        },
+        {
+          "title": "升级程序以支持 TLS 1.2+",
+          "detail": "这是老 .NET 程序访问现代站点的标准故障，更新版本或在 app.config 里启用 TLS 1.2 才能根治。"
+        },
+        {
+          "title": "放行出站与证书",
+          "detail": "在防火墙/杀软里允许该程序出站，企业环境让 IT 下发根证书。"
+        }
+      ],
+      "keywords": [
+        "WebException",
+        "基础连接已经关闭",
+        "远程服务器返回错误",
+        "TLS",
+        "无法连接到远程服务器"
+      ],
+      "tags": [
+        "软件",
+        "网络"
+      ]
+    },
+    {
+      "id": "dotnet-socketexception",
+      "category": "dotnet",
+      "title": "System.Net.Sockets.SocketException 套接字连接失败",
+      "codes": [
+        "System.Net.Sockets.SocketException",
+        "SocketException",
+        "由于目标计算机积极拒绝，无法连接",
+        "No connection could be made because the target machine actively refused it",
+        "通常每个套接字地址只允许使用一次",
+        "Only one usage of each socket address is normally permitted",
+        "无法建立连接，因为目标计算机主动拒绝"
+      ],
+      "severity": "medium",
+      "plain": "网络端口连不上，或端口被占用。",
+      "meaning": "底层 socket 层失败，错误码决定含义：10061 表示端口无人监听（服务没起或被防火墙 REJECT），10048 表示端口已被占用，10060 表示连接超时，10054 表示对端重置连接。它比 WebException 更底层，通常指向端口/服务/绑定状态问题。",
+      "causes": [
+        "目标服务未启动，或监听在 127.0.0.1 而非外部地址",
+        "端口已被另一个进程占用（10048）",
+        "防火墙/安全软件丢弃或重置连接",
+        "本机 hosts 或 DNS 把地址解析错",
+        "服务绑定的地址族不符（IPv6 vs IPv4）"
+      ],
+      "fixes": [
+        {
+          "title": "先测端口通不通",
+          "detail": "用 Test-NetConnection 直接测目标 IP 与端口，区分「服务没起」和「网络被拦」。",
+          "cmd": "Test-NetConnection -ComputerName 127.0.0.1 -Port 8080"
+        },
+        {
+          "title": "查端口是否被占用",
+          "detail": "10048 时找出占用端口的进程，结束它或改程序监听端口。",
+          "cmd": "Get-NetTCPConnection -LocalPort 8080 | Select-Object OwningProcess,State"
+        },
+        {
+          "title": "确认服务监听地址",
+          "detail": "服务若只绑 127.0.0.1，本机之外的访问必然被拒；改成 0.0.0.0 或仅本机访问。",
+          "cmd": "netstat -ano | findstr :8080"
+        },
+        {
+          "title": "临时关闭防火墙/安全软件验证",
+          "detail": "关闭后立即测试（测完恢复），确认是否为拦截导致的 RST。"
+        },
+        {
+          "title": "重启相关服务",
+          "detail": "把依赖服务重启，清掉半开连接与错误绑定状态。",
+          "cmd": "Restart-Service '服务名' -Force"
+        }
+      ],
+      "keywords": [
+        "SocketException",
+        "积极拒绝",
+        "端口占用",
+        "10061",
+        "10048"
+      ],
+      "tags": [
+        "软件",
+        "网络"
+      ]
+    },
+    {
+      "id": "dotnet-securityexception",
+      "category": "dotnet",
+      "title": "System.Security.SecurityException 安全异常",
+      "codes": [
+        "System.Security.SecurityException",
+        "SecurityException",
+        "请求的权限失败",
+        "Request for the permission of type failed",
+        "安全异常",
+        "该程序集不允许部分受信任的调用方"
+      ],
+      "severity": "high",
+      "plain": "程序要的权限被系统安全策略拒绝。",
+      "meaning": "CLR 代码访问安全（CAS）或操作系统权限检查拒绝了这次调用。在 .NET Framework 4 上多见于从网络位置、UNC 共享或压缩包临时目录运行的程序被划入部分信任区；也见于程序集强名称验证、权限声明（Demand）失败，或需要提升权限的操作在普通用户下执行。",
+      "causes": [
+        "程序从网络共享/下载目录运行，被标记为部分信任",
+        "程序集强名称或发布者证书校验失败",
+        "需要管理员权限的操作在标准用户下执行",
+        "企业组策略限制了该目录/该发布者的代码运行",
+        "文件被替换导致签名与清单不符"
+      ],
+      "fixes": [
+        {
+          "title": "把程序复制到本地磁盘再运行",
+          "detail": "从 UNC 路径、映射盘、压缩包临时目录复制到 C:\\App\\ 本地目录后运行。"
+        },
+        {
+          "title": "解除文件阻止标记",
+          "detail": "对程序目录批量解除「来自其他计算机」标记后重启程序。",
+          "cmd": "Get-ChildItem -Path 'C:\\App' -Recurse -File | Unblock-File"
+        },
+        {
+          "title": "以管理员身份运行",
+          "detail": "右键 → 以管理员身份运行，确认是否为权限不足导致。"
+        },
+        {
+          "title": "配置 loadFromRemoteSources",
+          "detail": "开发者可在 app.config 的 runtime 节点启用 loadFromRemoteSources，让 .NET 4 以完全信任加载远程程序集。"
+        },
+        {
+          "title": "联系管理员放开策略",
+          "detail": "企业环境由 IT 在 AppLocker/WDAC 与 .NET 信任配置里放行该程序。"
+        }
+      ],
+      "keywords": [
+        "SecurityException",
+        "安全异常",
+        "请求的权限失败",
+        "部分信任",
+        "网络位置"
+      ],
+      "tags": [
+        "软件",
+        "安全策略"
+      ]
+    },
+    {
+      "id": "dotnet-comexception",
+      "category": "dotnet",
+      "title": "System.Runtime.InteropServices.COMException COM 组件调用失败",
+      "codes": [
+        "System.Runtime.InteropServices.COMException",
+        "COMException",
+        "检索 COM 类工厂中 CLSID 的组件失败",
+        "Class not registered",
+        "类未注册",
+        "HRESULT: 0x80040154",
+        "HRESULT: 0x80080005",
+        "80040154"
+      ],
+      "severity": "high",
+      "plain": "程序要调用的系统组件没注册或已损坏。",
+      "meaning": "托管代码通过 COM 互操作调用本机组件，但注册表里找不到对应 CLSID 的服务器，或服务器启动失败。0x80040154 是「类未注册」，0x80080005 是「服务器执行失败」，0x80004005 是通用失败。Office 自动化、打印、扫描仪、加密狗、旧版数据库驱动都属于这一类。",
+      "causes": [
+        "所需 COM 组件（如 Office、Access 数据库引擎、扫描驱动）未安装",
+        "32/64 位注册表分支不匹配：程序是 64 位而组件只注册了 32 位",
+        "组件已安装但注册信息损坏或被清理工具删除",
+        "DCOM 权限不足，或组件在交互式用户下无法启动",
+        "Office 组件弹出对话框等待交互，导致调用超时失败"
+      ],
+      "fixes": [
+        {
+          "title": "确认组件已安装且位数匹配",
+          "detail": "看报错 CLSID 对应哪个产品；64 位程序需要 64 位组件。Office 位数必须与程序一致。"
+        },
+        {
+          "title": "修复安装或重新注册组件",
+          "detail": "用原安装包的「修复」功能；或对 .ocx/.dll 用管理员权限重新注册。",
+          "cmd": "regsvr32 /s \"C:\\Path\\Component.ocx\""
+        },
+        {
+          "title": "改用 32 位启动",
+          "detail": "组件只有 32 位版本时，让程序以 32 位方式运行，或换成位数匹配的组件。"
+        },
+        {
+          "title": "检查 DCOM 权限",
+          "detail": "组件服务（dcomcnfg）里找到对应应用，给当前用户本地启动/本地激活权限。"
+        },
+        {
+          "title": "安装对应数据库引擎",
+          "detail": "读写 .accdb/.xls 时缺的是 Microsoft Access Database Engine，装与 Office 位数一致的版本。"
+        }
+      ],
+      "keywords": [
+        "COMException",
+        "类未注册",
+        "CLSID",
+        "0x80040154",
+        "COM组件"
+      ],
+      "tags": [
+        "软件",
+        "COM组件"
+      ]
+    },
+    {
+      "id": "dotnet-sehexception",
+      "category": "dotnet",
+      "title": "System.Runtime.InteropServices.SEHException 外部组件异常",
+      "codes": [
+        "System.Runtime.InteropServices.SEHException",
+        "SEHException",
+        "外部组件发生异常",
+        "External component has thrown an exception",
+        "HRESULT: 0x80004005"
+      ],
+      "severity": "critical",
+      "plain": "底层 C/C++ 组件崩了，.NET 只收到笼统错误。",
+      "meaning": "托管代码调用的本机代码通过结构化异常处理（SEH）报错，CLR 无法映射成具体托管异常，于是统一包成 SEHException。它常常是访问违例（0xC0000005）或除零在本机 DLL 里的表现，堆栈里能看到崩在某个 P/Invoke 调用附近。定位要靠本机调试器或程序日志。",
+      "causes": [
+        "本机 DLL 内部访问了非法内存（空指针、越界）",
+        "本机组件与托管侧的调用约定/结构体布局不一致",
+        "组件版本不匹配，函数签名已变化",
+        "传入的指针在调用期间被 GC 移动或释放",
+        "组件自身 bug，在特定数据下崩溃"
+      ],
+      "fixes": [
+        {
+          "title": "确认组件版本一致",
+          "detail": "程序目录里的本机 DLL 必须与主程序同版本，不要混用不同来源的同名 DLL。"
+        },
+        {
+          "title": "重装/修复该组件",
+          "detail": "按官方安装包修复安装，避免手工替换 DLL 造成的版本错配。"
+        },
+        {
+          "title": "排除特定输入",
+          "detail": "换一份数据/文件复测，能稳定复现的输入单独留证并反馈。"
+        },
+        {
+          "title": "抓取崩溃转储",
+          "detail": "用 procdump 在崩溃时生成 dump，交给开发者用 WinDbg 看本机栈。",
+          "cmd": "procdump -e -ma -w App.exe C:\\dumps"
+        }
+      ],
+      "keywords": [
+        "SEHException",
+        "外部组件发生异常",
+        "本机代码崩溃",
+        "0x80004005"
+      ],
+      "tags": [
+        "软件",
+        "本机组件"
+      ]
+    },
+    {
+      "id": "dotnet-threadabort",
+      "category": "dotnet",
+      "title": "System.Threading.ThreadAbortException 正在中止线程",
+      "codes": [
+        "System.Threading.ThreadAbortException",
+        "ThreadAbortException",
+        "正在中止线程",
+        "Thread was being aborted",
+        "线程已中止"
+      ],
+      "severity": "medium",
+      "plain": "线程被强行中止，多半是程序在退出。",
+      "meaning": "有代码调用了 Thread.Abort()，或 ASP.NET 中 Response.Redirect/Response.End 触发了隐式中止，运行时会向该线程注入这个特殊异常。它能被 catch 但会被自动重新抛出，所以只能在 finally 里做清理。用户侧看到它通常意味着「程序正在关闭」或「Web 请求被提前结束」，一般不是故障根因。",
+      "causes": [
+        "程序退出时对后台线程调用 Thread.Abort()",
+        "ASP.NET 里 Response.End()/Redirect 结束请求",
+        "超时或取消机制用 Abort 强制终止任务",
+        "宿主进程（IIS、服务）回收应用域",
+        "旧代码用 Thread.Abort 做「停止」按钮"
+      ],
+      "fixes": [
+        {
+          "title": "确认是否只在退出时出现",
+          "detail": "只在关闭程序/结束任务时出现，属于正常收尾，无需处理。"
+        },
+        {
+          "title": "改用正常的取消机制",
+          "detail": "开发者应换成 CancellationToken 协作式取消，避免 Thread.Abort。"
+        },
+        {
+          "title": "Web 端避免 Response.End",
+          "detail": "改用 CompleteRequest() 或直接 return，防止隐式中止线程。"
+        },
+        {
+          "title": "升级程序版本",
+          "detail": "若每次操作都刷出该异常并伴随功能异常，说明中止时机错误，更新版本或反馈作者。"
+        }
+      ],
+      "keywords": [
+        "ThreadAbortException",
+        "正在中止线程",
+        "Thread.Abort",
+        "线程中止"
+      ],
+      "tags": [
+        "软件",
+        "线程"
+      ]
+    },
+    {
+      "id": "dotnet-missingmethod",
+      "category": "dotnet",
+      "title": "System.MissingMethodException 找不到方法",
+      "codes": [
+        "System.MissingMethodException",
+        "MissingMethodException",
+        "找不到方法",
+        "Method not found",
+        "尝试访问缺失的方法",
+        "Attempted to access a missing method"
+      ],
+      "severity": "high",
+      "plain": "程序版本和组件版本不一致，方法对不上。",
+      "meaning": "编译时引用的方法在运行时加载的程序集里不存在——说明加载到的 DLL 是旧版本（或别的程序往目录里塞了新版本），签名不匹配。升级只替换了部分文件、多个程序共享同一目录、或程序集被重定向到 GAC 里的旧版本，都会造成这种「版本错位」。",
+      "causes": [
+        "升级不完整，主程序新而依赖 DLL 旧（或相反）",
+        "多个软件装在同一目录，互相覆盖同名 DLL",
+        "GAC 里存在旧版本程序集，绑定优先级更高",
+        "手工替换/破解补丁替换了版本不符的程序集",
+        "并行安装了两个版本，PATH 或工作目录指向错误的一份"
+      ],
+      "fixes": [
+        {
+          "title": "整包重装，不要增量覆盖",
+          "detail": "卸载后用同一版本的完整安装包重装，确保所有 DLL 同批次。"
+        },
+        {
+          "title": "清理重复程序集",
+          "detail": "检查程序目录与 GAC 里同名 DLL 的版本号，只保留与主程序匹配的那一份。",
+          "cmd": "Get-ChildItem 'C:\\App' -Filter *.dll | Select-Object Name,@{n='Ver';e={$_.VersionInfo.FileVersion}}"
+        },
+        {
+          "title": "撤销非官方补丁",
+          "detail": "删除破解补丁/汉化包替换的文件，恢复官方原件后再测。"
+        },
+        {
+          "title": "隔离安装目录",
+          "detail": "把该程序单独装到独立目录，避免与其他软件共享依赖。"
+        }
+      ],
+      "keywords": [
+        "MissingMethodException",
+        "找不到方法",
+        "版本不一致",
+        "程序集版本"
+      ],
+      "tags": [
+        "软件",
+        "版本"
+      ]
+    },
+    {
+      "id": "dotnet-targetinvocation",
+      "category": "dotnet",
+      "title": "System.Reflection.TargetInvocationException 目标调用引发异常",
+      "codes": [
+        "System.Reflection.TargetInvocationException",
+        "TargetInvocationException",
+        "目标调用引发了异常",
+        "Exception has been thrown by the target of an invocation",
+        "反射调用异常"
+      ],
+      "severity": "medium",
+      "plain": "通过反射调用时，里面那层代码抛错了。",
+      "meaning": "反射（Invoke、数据绑定、事件回调、插件加载、序列化构造）调用目标方法时，目标内部抛了异常，运行时用这层包装把堆栈保留下来。它本身不说明问题，InnerException 才是真正原因，常见是构造函数或属性 setter 里的空引用、文件访问失败、格式错误。",
+      "causes": [
+        "被调用方法内部抛异常（内层才是真因）",
+        "数据绑定/序列化时目标对象属性 setter 校验失败",
+        "插件构造函数里访问了不存在的资源",
+        "反射调用的参数类型/个数与目标签名不符",
+        "目标方法依赖的环境（配置、DLL）缺失"
+      ],
+      "fixes": [
+        {
+          "title": "看 InnerException",
+          "detail": "展开异常链，最内层异常的类型与消息才是要修的问题。"
+        },
+        {
+          "title": "禁用可疑插件/扩展",
+          "detail": "插件加载走反射，逐个禁用可定位到出问题的那个。"
+        },
+        {
+          "title": "重置配置与数据",
+          "detail": "让程序以默认配置运行，排除 setter 校验失败。"
+        },
+        {
+          "title": "升级版本并反馈堆栈",
+          "detail": "把完整异常链提交给作者，这类包装异常没有堆栈很难定位。"
+        }
+      ],
+      "keywords": [
+        "TargetInvocationException",
+        "目标调用引发了异常",
+        "反射",
+        "InnerException"
+      ],
+      "tags": [
+        "软件",
+        "程序缺陷"
+      ]
+    },
+    {
+      "id": "dotnet-framework-4x-missing",
+      "category": "dotnet",
+      "title": "此应用程序需要 .NET Framework 4.x 未安装",
+      "codes": [
+        "此应用程序需要 .NET Framework 4.x",
+        "This application requires .NET Framework",
+        ".NET Framework 4.8 未安装",
+        "安装以下版本的 .NET Framework",
+        "需要安装 .NET Framework 4.6.2 或更高版本",
+        "0x80240438"
+      ],
+      "severity": "critical",
+      "plain": "电脑没装程序要求的 .NET Framework 版本。",
+      "meaning": ".NET Framework 是 Windows 自带的托管运行时，但程序可能要求比系统自带更高的版本（如 Win10 1809 自带 4.7.2，程序要求 4.8）。启动器检测到注册表里缺少对应版本就直接弹提示退出，不会进入程序逻辑。注意 Framework 4.x 是原地升级，装 4.8 就覆盖了 4.5-4.7 的需求。",
+      "causes": [
+        "系统版本较旧，自带 Framework 低于程序要求",
+        "系统镜像精简/被优化工具删除了 .NET Framework 组件",
+        "Framework 安装损坏，注册表版本键缺失",
+        "Windows 更新被长期暂停，缺少必要的累积更新",
+        "程序是 .NET Core/.NET 5+ 却提示 Framework（打包器混用）"
+      ],
+      "fixes": [
+        {
+          "title": "查看本机已有版本",
+          "detail": "读注册表 Release 值确认实际安装的 Framework 版本，再与程序要求对比。",
+          "cmd": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full' Release"
+        },
+        {
+          "title": "安装 .NET Framework 4.8",
+          "detail": "下载官方离线安装包（ndp48-x86-x64-allos-enu.exe）安装后重启；4.8 兼容 4.5-4.7 的全部需求。",
+          "cmd": "winget install Microsoft.DotNet.Framework.DeveloperPack_4"
+        },
+        {
+          "title": "先补齐系统更新",
+          "detail": "部分老系统（Win7/8.1）需先装对应补丁（如 KB4474419、KB2999226）才能装 4.8。"
+        },
+        {
+          "title": "用官方修复工具修组件",
+          "detail": "运行 Microsoft .NET Framework Repair Tool，修复损坏的 Framework 安装。"
+        },
+        {
+          "title": "确认程序真正的运行时",
+          "detail": "若是 .NET 6/7/8 程序被误判，改按桌面运行时缺失处理，装 Desktop Runtime 而不是 Framework。"
+        }
+      ],
+      "keywords": [
+        "NET Framework 4.8",
+        "需要.NET Framework",
+        "framework缺失",
+        "0x80240438"
+      ],
+      "tags": [
+        "运行库",
+        "框架"
+      ]
+    },
+    {
+      "id": "dotnet-desktop-runtime-missing",
+      "category": "dotnet",
+      "title": "缺少 .NET 6/7/8 桌面运行时（hostfxr.dll / hostpolicy.dll）",
+      "codes": [
+        "You must install .NET Desktop Runtime",
+        "You must install or update .NET to run this application",
+        "hostfxr.dll",
+        "hostpolicy.dll",
+        "无法找到 hostfxr.dll",
+        "To run this application, you must install .NET",
+        "Framework: Microsoft.WindowsDesktop.App",
+        "NET Desktop Runtime 未安装"
+      ],
+      "severity": "critical",
+      "plain": "电脑没装 .NET 桌面运行时，程序起不来。",
+      "meaning": ".NET 5 以后的程序由 apphost（exe）通过 hostfxr.dll 找到匹配的运行时，再加载 hostpolicy.dll 与 coreclr.dll。若对应大版本（6/7/8/9）的 Desktop Runtime 未安装，宿主会在启动瞬间打印这行字后退出，进程几乎不产生托管日志。桌面运行时是 WindowsDesktop.App 的载体，只有控制台运行时不够（会缺 WPF/WinForms 框架）。",
+      "causes": [
+        "全新系统或精简系统未安装任何 .NET 运行时",
+        "程序要求的大版本（如 8.0）未装，只装了别的版本",
+        "只装了 Console/Runtime 版本，缺 WindowsDesktop.App 组件",
+        "运行时安装损坏或被杀软删除，hostfxr.dll 缺失",
+        "程序是自包含发布但被裁掉了运行时文件"
+      ],
+      "fixes": [
+        {
+          "title": "列出已装运行时",
+          "detail": "确认本机到底装了哪些版本，判断缺的是大版本还是整个运行时。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "安装对应大版本的桌面运行时",
+          "detail": "按程序提示的版本装 Desktop Runtime（WPF/WinForms 必需），装完不必重启即可再试。",
+          "cmd": "winget install Microsoft.DotNet.DesktopRuntime.8"
+        },
+        {
+          "title": "位数与架构对齐",
+          "detail": "x64 程序装 x64 运行时；ARM64 设备要么装 arm64 版，要么让程序以 x64 模拟运行。"
+        },
+        {
+          "title": "控制台程序只装 Runtime",
+          "detail": "非 WPF/WinForms 的程序装 Microsoft.DotNet.Runtime 即可，提示缺 WindowsDesktop.App 时才需要桌面运行时。",
+          "cmd": "winget install Microsoft.DotNet.Runtime.8"
+        },
+        {
+          "title": "重装运行时修复 hostfxr",
+          "detail": "若已装对应版本仍报找不到 hostfxr.dll，卸载后重新安装运行时。"
+        }
+      ],
+      "keywords": [
+        "NET Desktop Runtime",
+        "hostfxr.dll",
+        "hostpolicy.dll",
+        "net8",
+        "桌面运行时"
+      ],
+      "tags": [
+        "运行库",
+        "NET"
+      ]
+    },
+    {
+      "id": "dotnet-aspnetcore-runtime-missing",
+      "category": "dotnet",
+      "title": "缺少 ASP.NET Core 运行时（Microsoft.AspNetCore.App）",
+      "codes": [
+        "You must install or update .NET to run this application",
+        "Framework: Microsoft.AspNetCore.App",
+        "Microsoft.AspNetCore.App 未找到",
+        "ASP.NET Core 运行时",
+        "无法找到 Microsoft.AspNetCore.App",
+        "ANCM",
+        "0x8007000B ASP.NET Core Module"
+      ],
+      "severity": "critical",
+      "plain": "缺 ASP.NET Core 运行时，Web 程序起不来。",
+      "meaning": "ASP.NET Core 应用需要 Microsoft.AspNetCore.App 这一共享框架，它不在 Desktop Runtime 里，必须单独安装 ASP.NET Core Runtime（或装 SDK）。IIS 托管时由 ASP.NET Core Module（ANCM）拉起 dotnet 进程，若运行时缺失，IIS 返回 500.3x/502.5 并写入事件日志。",
+      "causes": [
+        "服务器只装了 .NET Runtime，没装 ASP.NET Core Runtime",
+        "程序目标框架大版本（如 8.0）与服务器上安装的不一致",
+        "IIS 的 AspNetCoreModuleV2 未安装或版本过旧",
+        "应用池标识无权限读取运行时目录",
+        "发布方式为框架依赖，但部署时未装运行时"
+      ],
+      "fixes": [
+        {
+          "title": "查看服务器已有框架",
+          "detail": "确认 Microsoft.AspNetCore.App 是否存在及其版本。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "安装 ASP.NET Core 运行时",
+          "detail": "装与程序目标框架一致的大版本，服务器无需装完整 SDK。",
+          "cmd": "winget install Microsoft.DotNet.AspNetCore.8"
+        },
+        {
+          "title": "补装 Hosting Bundle",
+          "detail": "IIS 托管场景装 ASP.NET Core Hosting Bundle，它同时安装运行时与 AspNetCoreModuleV2。"
+        },
+        {
+          "title": "改为自包含发布",
+          "detail": "发布时用 --self-contained 把运行时打进目录，服务器就无需安装共享框架。",
+          "cmd": "dotnet publish -c Release -r win-x64 --self-contained true"
+        },
+        {
+          "title": "重启 IIS 与应用池",
+          "detail": "安装完成后执行 iisreset，确保 ANCM 重新加载。",
+          "cmd": "iisreset /restart"
+        }
+      ],
+      "keywords": [
+        "ASP.NET Core 运行时",
+        "Microsoft.AspNetCore.App",
+        "ANCM",
+        "502.5",
+        "Hosting Bundle"
+      ],
+      "tags": [
+        "运行库",
+        "Web"
+      ]
+    },
+    {
+      "id": "dotnet-vcruntime140-missing",
+      "category": "dotnet",
+      "title": "找不到 VCRUNTIME140.dll",
+      "codes": [
+        "VCRUNTIME140.dll",
+        "找不到 VCRUNTIME140.dll",
+        "VCRUNTIME140.dll 丢失",
+        "无法启动此程序，因为计算机中丢失 VCRUNTIME140.dll",
+        "The code execution cannot proceed because VCRUNTIME140.dll was not found",
+        "0xc000007b"
+      ],
+      "severity": "high",
+      "plain": "缺 VC++ 2015-2022 运行库。",
+      "meaning": "VCRUNTIME140.dll 是 Visual C++ 2015-2022 运行库的 C 运行时支撑 DLL。任何用 VS2015 以后工具链编译的本机组件（包括不少 .NET 程序的 P/Invoke 目标）都依赖它。缺失时进程在加载阶段就退出，可能表现为「丢失 DLL」弹窗，也可能是静默退出后留下 0xc0000135。",
+      "causes": [
+        "系统从未安装 VC++ 2015-2022 Redistributable",
+        "只装了 x86 版本，而程序是 64 位",
+        "安装被中断或运行库被清理工具删除",
+        "杀软隔离了该 DLL",
+        "绿色版程序未自带运行库，换机即缺"
+      ],
+      "fixes": [
+        {
+          "title": "安装 x64 与 x86 两个版本",
+          "detail": "两个都装最省事，32 位组件在 64 位系统上也需要 x86 版运行库。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "补装 x86 版本",
+          "detail": "程序是 32 位时必须装 x86 版，否则照样提示缺失。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x86"
+        },
+        {
+          "title": "确认 DLL 已落地",
+          "detail": "检查 System32 与 SysWOW64 下是否都存在该文件。",
+          "cmd": "Get-ChildItem C:\\Windows\\System32\\VCRUNTIME140.dll,C:\\Windows\\SysWOW64\\VCRUNTIME140.dll -ErrorAction SilentlyContinue"
+        },
+        {
+          "title": "修复系统文件",
+          "detail": "排除系统文件损坏导致运行库注册异常。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "重装软件使用其自带运行库",
+          "detail": "用官方安装包内附的 vc_redist 安装，而不是从第三方站点下载单个 DLL 复制。"
+        }
+      ],
+      "keywords": [
+        "VCRUNTIME140.dll",
+        "缺少dll",
+        "VC++运行库",
+        "0xc000007b"
+      ],
+      "tags": [
+        "运行库",
+        "VC++"
+      ]
+    },
+    {
+      "id": "dotnet-vcruntime140-1-missing",
+      "category": "dotnet",
+      "title": "找不到 VCRUNTIME140_1.dll",
+      "codes": [
+        "VCRUNTIME140_1.dll",
+        "找不到 VCRUNTIME140_1.dll",
+        "VCRUNTIME140_1.dll 丢失",
+        "The code execution cannot proceed because VCRUNTIME140_1.dll was not found"
+      ],
+      "severity": "high",
+      "plain": "缺新版 VC++ 运行库，老版本装了也不够。",
+      "meaning": "VCRUNTIME140_1.dll 是 VS2019 16.5 之后才引入的异常处理支撑 DLL，只存在于较新的 VC++ 2015-2022 Redistributable 中。系统里可能已经有旧的 2015/2017 运行库（含 VCRUNTIME140.dll）却没有这个文件，因此「看起来装过了」仍然报缺失。",
+      "causes": [
+        "只装了 2015/2017 版运行库，版本太旧没有该文件",
+        "安装了 2015-2022 但安装失败/被回滚",
+        "程序为 64 位而只装了 x86 运行库",
+        "系统目录里被替换成旧文件",
+        "使用了精简版运行库安装包"
+      ],
+      "fixes": [
+        {
+          "title": "装最新 2015-2022 运行库",
+          "detail": "旧版本不含该文件，必须装 2015-2022 的最新 redist（14.30 以上）。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "两个位数都装",
+          "detail": "同时安装 x64 与 x86 版，避免位数不匹配。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x86"
+        },
+        {
+          "title": "核对文件存在",
+          "detail": "确认两个系统目录下都有该文件，缺失即运行库未真正安装成功。",
+          "cmd": "Get-ChildItem C:\\Windows\\System32\\VCRUNTIME140_1.dll,C:\\Windows\\SysWOW64\\VCRUNTIME140_1.dll -ErrorAction SilentlyContinue"
+        },
+        {
+          "title": "不要单文件复制",
+          "detail": "从别处拷贝单个 DLL 常导致版本错配与 0xc000007b，应走官方安装包。"
+        }
+      ],
+      "keywords": [
+        "VCRUNTIME140_1.dll",
+        "缺少dll",
+        "VC++2019",
+        "运行库版本"
+      ],
+      "tags": [
+        "运行库",
+        "VC++"
+      ]
+    },
+    {
+      "id": "dotnet-msvcp140-missing",
+      "category": "dotnet",
+      "title": "找不到 MSVCP140.dll",
+      "codes": [
+        "MSVCP140.dll",
+        "找不到 MSVCP140.dll",
+        "MSVCP140.dll 丢失",
+        "MSVCP140_1.dll",
+        "MSVCP140_2.dll",
+        "The code execution cannot proceed because MSVCP140.dll was not found"
+      ],
+      "severity": "high",
+      "plain": "缺 C++ 标准库运行组件。",
+      "meaning": "MSVCP140.dll 是 Visual C++ 运行库里的 C++ 标准库实现（std::string、iostream 等）。用 C++ 写的组件、部分 Python/Node 原生模块、以及一些 .NET 程序引用的本机库都依赖它。它和 VCRUNTIME140.dll 同属一个 redist 包，通常一起缺失。",
+      "causes": [
+        "未安装 VC++ 2015-2022 Redistributable",
+        "只装了 x86 或只装了 x64",
+        "运行库安装被中断、修复安装不完整",
+        "被杀软/清理工具删除或隔离",
+        "程序目录混入了其他版本的同名 DLL 造成加载失败"
+      ],
+      "fixes": [
+        {
+          "title": "安装/修复 VC++ 运行库",
+          "detail": "在「应用和功能」里找到 Microsoft Visual C++ 2015-2022 Redistributable 点修改→修复；没有就安装。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "补齐另一位数",
+          "detail": "x86 与 x64 都装，覆盖所有调用方。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x86"
+        },
+        {
+          "title": "检查程序目录的私有 DLL",
+          "detail": "程序目录里若自带旧版 msvcp140.dll 会优先加载，删除它让系统版本生效（先备份）。"
+        },
+        {
+          "title": "扫描系统文件",
+          "detail": "排除系统文件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "MSVCP140.dll",
+        "缺少dll",
+        "C++运行库",
+        "MSVCP140_1.dll"
+      ],
+      "tags": [
+        "运行库",
+        "VC++"
+      ]
+    },
+    {
+      "id": "dotnet-api-ms-win-crt-missing",
+      "category": "dotnet",
+      "title": "找不到 api-ms-win-crt-runtime-l1-1-0.dll",
+      "codes": [
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "API-MS-WIN-CRT-RUNTIME-L1-1-0.DLL",
+        "找不到 api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "0xc000007b"
+      ],
+      "severity": "high",
+      "plain": "缺 Windows 通用 C 运行库（UCRT）。",
+      "meaning": "api-ms-win-crt-* 是 Universal C Runtime（UCRT）的 API Set 存根，Win10 起随系统提供；Win7/8.1 需要 KB2999226（或随 VC++ 2015+ 运行库一起安装）。缺它时几乎任何 VS2015+ 编译的程序都无法启动，常见连带 0xc000007b。",
+      "causes": [
+        "Win7/8.1 未安装 KB2999226 补丁",
+        "系统是精简/魔改版，UCRT 组件被移除",
+        "VC++ 2015+ 运行库安装失败，未顺带部署 UCRT",
+        "系统盘 System32 下的 api-ms-win-crt-* 文件被误删",
+        "程序从别的机器拷贝，缺自带 UCRT 目录"
+      ],
+      "fixes": [
+        {
+          "title": "先装 VC++ 运行库",
+          "detail": "2015-2022 redist 会一并部署 UCRT，多数情况装完即可。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "老系统补 KB2999226",
+          "detail": "Win7/8.1 需先在 Windows 更新目录安装 KB2999226（Universal C Runtime），再装 VC++ 运行库。"
+        },
+        {
+          "title": "检查系统文件完整性",
+          "detail": "用 DISM 与 sfc 修复被删的系统组件。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "确认文件存在",
+          "detail": "查看 System32 下 api-ms-win-crt-* 是否齐全，缺则说明系统组件被破坏。",
+          "cmd": "Get-ChildItem C:\\Windows\\System32\\api-ms-win-crt-*.dll | Measure-Object"
+        }
+      ],
+      "keywords": [
+        "api-ms-win-crt-runtime",
+        "UCRT",
+        "KB2999226",
+        "缺少dll",
+        "0xc000007b"
+      ],
+      "tags": [
+        "运行库",
+        "系统组件"
+      ]
+    },
+    {
+      "id": "dotnet-ucrtbase-missing",
+      "category": "dotnet",
+      "title": "找不到 ucrtbase.dll（UCRT 基础库）",
+      "codes": [
+        "ucrtbase.dll",
+        "UCRTBASE.dll",
+        "找不到 ucrtbase.dll",
+        "无法启动此程序，因为计算机中丢失 ucrtbase.dll",
+        "0xc000007b"
+      ],
+      "severity": "high",
+      "plain": "系统通用 C 运行库本体缺失或损坏。",
+      "meaning": "ucrtbase.dll 是 UCRT 的实际实现，位于 System32。它缺失通常意味着系统组件损坏或系统版本过旧且未打补丁，而不是「某个软件漏装」。伴随 0xc000007b（映像格式错误）时，往往是 32/64 位混用或该 DLL 被替换成了错误位数/版本的副本。",
+      "causes": [
+        "系统文件损坏或被清理工具删除",
+        "Win7/8.1 未安装 UCRT 补丁（KB2999226）",
+        "有人手工往 System32/SysWOW64 复制了错误版本或位数的 ucrtbase.dll",
+        "被杀软误隔离",
+        "系统盘克隆/迁移导致组件不一致"
+      ],
+      "fixes": [
+        {
+          "title": "系统文件检查修复",
+          "detail": "先跑 sfc，再跑 DISM 修复组件存储，让系统重建正确版本。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "DISM 修复映像",
+          "detail": "sfc 修不了时用 DISM 从源修复。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "装 VC++ 运行库补 UCRT",
+          "detail": "2015-2022 redist 会部署配套 UCRT，老系统另需 KB2999226。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "撤掉手工复制的 DLL",
+          "detail": "如果之前从网上拷贝过 ucrtbase.dll 到系统目录，删除它让系统文件生效（不要用来源不明的 DLL 覆盖系统文件）。"
+        },
+        {
+          "title": "做系统更新",
+          "detail": "补齐 Windows 累积更新，UCRT 随系统更新一起维护。"
+        }
+      ],
+      "keywords": [
+        "ucrtbase.dll",
+        "UCRT",
+        "系统文件损坏",
+        "0xc000007b",
+        "sfc"
+      ],
+      "tags": [
+        "运行库",
+        "系统组件"
+      ]
+    },
+    {
+      "id": "dotnet-0xc0000135",
+      "category": "dotnet",
+      "title": "0xc0000135 STATUS_DLL_NOT_FOUND 启动即失败",
+      "codes": [
+        "0xc0000135",
+        "STATUS_DLL_NOT_FOUND",
+        "应用程序无法正常启动 0xc0000135",
+        "The application was unable to start correctly (0xc0000135)"
+      ],
+      "severity": "critical",
+      "plain": "启动时找不到必需的 DLL，程序直接退出。",
+      "meaning": "Windows 加载器在创建进程、解析导入表阶段就找不到某个依赖 DLL，进程根本没起来，因此不会产生任何 .NET 托管日志。对 .NET 程序，最常见是被 P/Invoke 引用的本机库或其依赖的 VC++ 运行库缺失；其次是程序目录被拆分（exe 与 dll 不在同一处）或 PATH 不含组件所在目录。",
+      "causes": [
+        "缺少 VC++ 运行库或 UCRT，本机依赖链断在第一环",
+        "程序目录缺少随附 DLL（解压/安装不完整）",
+        "程序是 32 位而依赖 DLL 只有 64 位（或反之）",
+        "DLL 位于非标准目录且未加入 PATH",
+        "DLL 被杀软删除或隔离"
+      ],
+      "fixes": [
+        {
+          "title": "用依赖查看器定位缺哪个 DLL",
+          "detail": "用 Dependencies 或 Process Monitor 过滤 NAME NOT FOUND，一次看清缺的文件名与搜索路径。"
+        },
+        {
+          "title": "装齐 VC++ 运行库与 UCRT",
+          "detail": "先补最常见的第一环依赖，x86/x64 都装。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "整包重新解压/安装",
+          "detail": "从原始压缩包完整解压到本地目录，不要只复制 exe；确认目录内 DLL 数量与官方一致。"
+        },
+        {
+          "title": "核对位数",
+          "detail": "32 位程序只能加载 32 位 DLL，检查依赖 DLL 的位数是否与进程一致。"
+        },
+        {
+          "title": "排除杀软误杀",
+          "detail": "看杀软隔离记录，恢复被删文件并把程序目录加入排除。"
+        }
+      ],
+      "keywords": [
+        "0xc0000135",
+        "STATUS_DLL_NOT_FOUND",
+        "无法正常启动",
+        "缺少dll"
+      ],
+      "tags": [
+        "启动失败",
+        "缺少dll"
+      ]
+    },
+    {
+      "id": "dotnet-0xc0000142",
+      "category": "dotnet",
+      "title": "0xc0000142 STATUS_DLL_INIT_FAILED 初始化失败",
+      "codes": [
+        "0xc0000142",
+        "STATUS_DLL_INIT_FAILED",
+        "应用程序无法正常启动 0xc0000142",
+        "The application was unable to start correctly (0xc0000142)"
+      ],
+      "severity": "critical",
+      "plain": "某个 DLL 初始化失败，程序刚启动就挂。",
+      "meaning": "文件都找到了，但某个 DLL 的 DllMain 执行失败（返回 FALSE 或抛异常），加载器随即终止进程。对 .NET 程序常见于运行时目录被杀软锁定、hook 类软件注入失败、运行库版本冲突，或系统 Session 0/桌面堆资源不足。它与 0xc0000135 的区别是「找到但初始化不了」。",
+      "causes": [
+        "第三方 DLL 注入（输入法、杀软、屏幕录制、外挂类工具）在目标进程初始化失败",
+        "VC++ 运行库版本混装，DLL 依赖的 CRT 版本不匹配",
+        "系统资源不足（桌面堆、句柄数耗尽）",
+        "运行库文件被占用/被隔离，初始化时读不到",
+        "以服务或受限令牌运行，DLL 初始化需要的资源不可用"
+      ],
+      "fixes": [
+        {
+          "title": "干净启动排查注入类软件",
+          "detail": "msconfig 里禁用全部非微软服务与启动项，重启后再运行；能跑说明是某个注入型软件导致。",
+          "cmd": "msconfig"
+        },
+        {
+          "title": "临时关闭杀软实时防护测试",
+          "detail": "关闭后立即测试（测完恢复），确认是否安全软件拦截 DLL 初始化。"
+        },
+        {
+          "title": "统一 VC++ 运行库",
+          "detail": "卸载所有 VC++ 2015-2022 redist 后重新安装最新版，消除版本混装。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "重启并释放资源",
+          "detail": "重启电脑清掉泄漏的句柄与桌面堆，再只开该程序验证。"
+        },
+        {
+          "title": "修复系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "0xc0000142",
+        "STATUS_DLL_INIT_FAILED",
+        "无法正常启动",
+        "DLL初始化失败"
+      ],
+      "tags": [
+        "启动失败",
+        "运行库"
+      ]
+    },
+    {
+      "id": "dotnet-0xc000012f",
+      "category": "dotnet",
+      "title": "0xc000012f 映像损坏（Bad Image）",
+      "codes": [
+        "0xc000012f",
+        "STATUS_INVALID_IMAGE_NOT_MZ",
+        "Bad Image",
+        "映像损坏",
+        "应用程序无法正常启动 0xc000012f",
+        "is either not designed to run on Windows or it contains an error"
+      ],
+      "severity": "critical",
+      "plain": "程序文件或某个 DLL 损坏了。",
+      "meaning": "加载器读到某个模块的 PE 头不合法，判定为坏映像。典型是文件被截断（下载/解压不完整）、磁盘坏道、杀软「修复」时改写了文件、或用 0 字节文件顶替了 DLL。报错通常会点名具体模块名，那就是要处理的文件。",
+      "causes": [
+        "文件下载/复制不完整或解压出错，PE 头被截断",
+        "磁盘坏道或 SSD 掉盘导致文件内容损坏",
+        "杀软隔离/清除病毒时改写了 DLL",
+        "手工替换了错误版本的 DLL（位数或格式不符）",
+        "内存故障或写入缓存丢失造成文件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "看报错点名的模块",
+          "detail": "错误框里会写出具体文件名，先针对那一两个文件处理，不要盲扫全盘。"
+        },
+        {
+          "title": "重新安装或重新解压",
+          "detail": "删除该文件后从官方安装包重新获取，或用安装程序的修复功能。"
+        },
+        {
+          "title": "校验文件大小与哈希",
+          "detail": "与官方发布值对比，确认不是 0 字节或明显偏小。",
+          "cmd": "Get-FileHash 'C:\\App\\bad.dll' -Algorithm SHA256"
+        },
+        {
+          "title": "扫描磁盘与内存",
+          "detail": "跑 chkdsk 查文件系统错误，必要时做内存诊断，排除硬件层面的持续损坏。",
+          "cmd": "chkdsk C: /scan"
+        },
+        {
+          "title": "系统文件修复",
+          "detail": "若损坏的是系统 DLL，用 sfc/DISM 修复。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "0xc000012f",
+        "映像损坏",
+        "Bad Image",
+        "文件损坏"
+      ],
+      "tags": [
+        "启动失败",
+        "文件损坏"
+      ]
+    },
+    {
+      "id": "dotnet-0xc0000005",
+      "category": "dotnet",
+      "title": "0xc0000005 访问违例（应用程序崩溃）",
+      "codes": [
+        "0xc0000005",
+        "STATUS_ACCESS_VIOLATION",
+        "访问冲突",
+        "访问违例",
+        "The instruction at referenced memory could not be read",
+        "0xc0000005 读取"
+      ],
+      "severity": "critical",
+      "plain": "程序读了不属于它的内存，直接崩。",
+      "meaning": "进程访问了无效或不属于自己的地址：空指针解引用、已释放对象再用、缓冲区越界写、栈被破坏。在 .NET 里多数托管代码不会产生它，一旦出现通常意味着调用了有缺陷的本机组件、P/Invoke 传参错误，或插件/注入模块把内存写坏。与游戏崩溃的区别在于：应用崩溃多能稳定复现于某个操作，且常伴随模块名。",
+      "causes": [
+        "本机 DLL/驱动有内存缺陷（空指针、越界）",
+        "P/Invoke 结构体布局或调用约定不匹配",
+        "第三方注入模块（输入法、录屏、破解补丁）写坏内存",
+        "内存硬件故障导致随机位翻转",
+        "程序与运行库版本不匹配，内部布局不一致"
+      ],
+      "fixes": [
+        {
+          "title": "记录崩溃模块名",
+          "detail": "事件查看器 → Windows 日志 → 应用程序里找「应用程序错误」，故障模块名直接指向问题 DLL。"
+        },
+        {
+          "title": "移除注入型软件",
+          "detail": "关闭录屏、输入法增强、系统美化、破解补丁、超频工具后复测。"
+        },
+        {
+          "title": "统一版本并修复安装",
+          "detail": "整包重装该程序及其运行库，清掉混装 DLL。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "抓 dump 定位",
+          "detail": "对反复崩溃的应用生成转储，供开发者看崩在哪个模块。",
+          "cmd": "procdump -e -ma -w App.exe C:\\dumps"
+        },
+        {
+          "title": "排除硬件问题",
+          "detail": "跑内存诊断与 chkdsk；若随机崩溃、不同程序都中招，优先怀疑内存/超频/电源。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "0xc0000005",
+        "访问违例",
+        "访问冲突",
+        "应用程序错误",
+        "STATUS_ACCESS_VIOLATION"
+      ],
+      "tags": [
+        "崩溃",
+        "内存"
+      ]
+    },
+    {
+      "id": "dotnet-0xc000001d",
+      "category": "dotnet",
+      "title": "0xc000001d 非法指令（CPU 不支持该指令集）",
+      "codes": [
+        "0xc000001d",
+        "STATUS_ILLEGAL_INSTRUCTION",
+        "非法指令",
+        "Illegal instruction",
+        "应用程序无法正常启动 0xc000001d"
+      ],
+      "severity": "critical",
+      "plain": "CPU 不支持这条指令，程序用了新指令集。",
+      "meaning": "程序编译时启用了目标 CPU 没有的指令（如 AVX2、AVX-512、BMI2、SSE4.2），执行到该指令时 CPU 抛 #UD，进程被终止。常见于在很老的 CPU 上运行新版程序、虚拟机未透传指令集、或程序误用了针对新架构优化的构建。",
+      "causes": [
+        "CPU 型号过旧，缺少程序要求的指令集（AVX/AVX2）",
+        "虚拟机/云主机 CPU 特性未透传（host 屏蔽了 AVX）",
+        "运行了为其他架构优化的构建（如 x64 程序在 ARM 上无模拟）",
+        "程序或某个本机 DLL 被替换成针对新指令集编译的版本",
+        "BIOS 里禁用了相关 CPU 特性"
+      ],
+      "fixes": [
+        {
+          "title": "查 CPU 支持的指令集",
+          "detail": "用 CPU-Z 或 coreinfo 看是否有 AVX/AVX2/SSE4.2，与程序要求对照。",
+          "cmd": "coreinfo -f"
+        },
+        {
+          "title": "换用兼容构建或旧版本",
+          "detail": "程序若提供「兼容版/无 AVX 版」，或回退到上一个版本，通常可用。"
+        },
+        {
+          "title": "调整虚拟机 CPU 设置",
+          "detail": "VMware/Hyper-V 里开启「向客户机公开主机 CPU 特性」，或换支持 AVX 的宿主。"
+        },
+        {
+          "title": "更新 BIOS 与微码",
+          "detail": "部分平台需更新 BIOS 才能正确暴露指令集特性。"
+        }
+      ],
+      "keywords": [
+        "0xc000001d",
+        "非法指令",
+        "AVX",
+        "指令集",
+        "STATUS_ILLEGAL_INSTRUCTION"
+      ],
+      "tags": [
+        "崩溃",
+        "CPU"
+      ]
+    },
+    {
+      "id": "dotnet-0xc0000409",
+      "category": "dotnet",
+      "title": "0xc0000409 栈缓冲区溢出 / 快速失败",
+      "codes": [
+        "0xc0000409",
+        "STATUS_STACK_BUFFER_OVERRUN",
+        "栈缓冲区溢出",
+        "FAST_FAIL",
+        "SUBCODE 0x0",
+        "应用程序无法正常启动 0xc0000409"
+      ],
+      "severity": "critical",
+      "plain": "栈被写坏，系统强制结束进程。",
+      "meaning": "这是 Windows 的「快速失败」机制：检测到栈 cookie 被覆盖（/GS 保护触发），或程序主动调用 __fastfail，系统立即终止进程，不给异常处理机会，也不生成普通崩溃对话框。.NET 里的托管代码一般不会触发，出现即说明本机组件缓冲区越界，或运行库/安全软件注入破坏了栈。",
+      "causes": [
+        "本机 DLL 缓冲区溢出，覆盖了栈上的返回地址或 cookie",
+        "安全软件/注入模块 hook 时破坏栈帧",
+        "运行库版本错配，函数签名与调用约定不符导致清栈错误",
+        "程序主动 fail-fast（检测到内部状态不可恢复）",
+        "栈溢出后续被检测为 cookie 损坏"
+      ],
+      "fixes": [
+        {
+          "title": "查事件日志的故障模块与子码",
+          "detail": "事件查看器里「应用程序错误」会给出 faulting module 与异常子码，据此判断是本机组件还是注入模块。"
+        },
+        {
+          "title": "移除第三方注入",
+          "detail": "关闭杀软 hook、输入法增强、录屏、汉化/破解补丁后复测。"
+        },
+        {
+          "title": "整包重装并对齐运行库",
+          "detail": "统一程序、插件与 VC++ 运行库版本，避免调用约定错配。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "生成 dump 交开发者",
+          "detail": "这类崩溃必须看本机栈，抓 dump 是最有效的一步。",
+          "cmd": "procdump -e -ma -w App.exe C:\\dumps"
+        },
+        {
+          "title": "系统与驱动更新",
+          "detail": "更新主板/显卡驱动与系统补丁，排除驱动层缺陷。"
+        }
+      ],
+      "keywords": [
+        "0xc0000409",
+        "栈缓冲区溢出",
+        "FAST_FAIL",
+        "STATUS_STACK_BUFFER_OVERRUN"
+      ],
+      "tags": [
+        "崩溃",
+        "栈"
+      ]
+    },
+    {
+      "id": "dotnet-clr-0x80131500",
+      "category": "dotnet",
+      "title": "0x80131500 COR_E_EXCEPTION CLR 通用异常",
+      "codes": [
+        "0x80131500",
+        "COR_E_EXCEPTION",
+        "HRESULT: 0x80131500",
+        "内部错误 0x80131500"
+      ],
+      "severity": "medium",
+      "plain": "CLR 报了个通用异常，要看内部详情。",
+      "meaning": "0x80131500 是 System.Exception 的基础 HRESULT，含义是「发生了某个托管异常」但本身不指明类型。它常出现在把 .NET 异常跨 COM/原生边界返回时，或在日志里只剩 HRESULT 而丢了异常文本。定位必须靠 InnerException、堆栈或事件日志里的完整条目。",
+      "causes": [
+        "托管异常被转成 HRESULT 返回给原生调用方，类型信息丢失",
+        "日志只记录了 HRESULT，没记录异常消息与堆栈",
+        "COM 互操作中 .NET 组件抛出未处理异常",
+        "数据库 CLR 集成里托管代码报错",
+        "上层框架把具体异常统一包装成通用失败"
+      ],
+      "fixes": [
+        {
+          "title": "找完整异常文本",
+          "detail": "在事件查看器的 .NET Runtime 条目、应用日志文件或 stderr 里找同一时刻的完整异常与堆栈。"
+        },
+        {
+          "title": "开启详细日志复现",
+          "detail": "临时把程序日志级别调到 Debug/Verbose，再执行同样操作捕获内层异常。"
+        },
+        {
+          "title": "核对组件与框架版本",
+          "detail": "COM 互操作场景下，.NET 组件与宿主位数、框架版本必须匹配。"
+        },
+        {
+          "title": "升级并反馈",
+          "detail": "把时间戳、操作步骤、完整堆栈一起提交，通用 HRESULT 无法单独定位。"
+        }
+      ],
+      "keywords": [
+        "0x80131500",
+        "COR_E_EXCEPTION",
+        "CLR异常",
+        "HRESULT"
+      ],
+      "tags": [
+        "CLR",
+        "异常"
+      ]
+    },
+    {
+      "id": "dotnet-clr-0x80131506",
+      "category": "dotnet",
+      "title": "0x80131506 COR_E_EXECUTIONENGINE 执行引擎错误",
+      "codes": [
+        "0x80131506",
+        "COR_E_EXECUTIONENGINE",
+        "执行引擎错误",
+        "HRESULT: 0x80131506",
+        "Internal CLR error"
+      ],
+      "severity": "critical",
+      "plain": "运行时自己崩了，常见于栈或 GC 被破坏。",
+      "meaning": "0x80131506 表示 CLR 执行引擎遇到不可恢复的内部错误，进程通常被直接终止。典型场景是托管堆或栈被本机代码写坏、GC 期间内存结构损坏、不支持的运行库组合，或进程被注入模块干扰。它属于「运行时层面崩溃」，不是业务异常。",
+      "causes": [
+        "本机代码越界写坏了托管堆/栈结构",
+        "运行库文件版本不匹配（coreclr/clrjit 混装）",
+        "注入型软件（杀软、输入法、破解补丁）干扰运行时",
+        "GC 压力下内存/页面文件异常",
+        "运行时安装损坏"
+      ],
+      "fixes": [
+        {
+          "title": "修复或重装 .NET 运行时",
+          "detail": "Framework 用修复工具，.NET 5+ 卸载后重装对应版本；确保同版本文件一致。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "移除注入型软件后复测",
+          "detail": "干净启动（禁用非微软服务与启动项）后再跑，确认是否第三方干扰。",
+          "cmd": "msconfig"
+        },
+        {
+          "title": "抓 dump 分析",
+          "detail": "用 procdump 抓崩溃转储，交给开发者用 WinDbg + SOS 看托管堆状态。",
+          "cmd": "procdump -e -ma -w App.exe C:\\dumps"
+        },
+        {
+          "title": "排除硬件与页面文件问题",
+          "detail": "内存诊断 + 确认页面文件为系统托管，长时间运行的程序尤其要查内存可靠性。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "0x80131506",
+        "执行引擎错误",
+        "CLR崩溃",
+        "COR_E_EXECUTIONENGINE"
+      ],
+      "tags": [
+        "CLR",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "dotnet-clr-0x80131700",
+      "category": "dotnet",
+      "title": "0x80131700 运行时初始化/加载失败",
+      "codes": [
+        "0x80131700",
+        "HRESULT: 0x80131700",
+        "CLR 初始化失败",
+        "0x80131700 无法加载运行时",
+        "Failed to initialize CLR"
+      ],
+      "severity": "high",
+      "plain": "运行时装不起来或版本对不上。",
+      "meaning": "0x80131700 出现在 CLR/运行时启动阶段失败：请求的运行时版本不存在、架构不匹配、或 CLR 配置被破坏。常见于 SQL Server CLR 集成、IIS 里加载的旧 ASP.NET 应用、以及自己宿主 CLR 的程序（例如某些插件平台）。它与 0xc0000135 的区别是「找到了加载器但初始化不了运行时」。",
+      "causes": [
+        "程序要求的运行时版本未安装或被策略禁用",
+        "32/64 位不匹配，加载器找不到对应架构的运行时",
+        "CLR 启用配置被改坏（注册表或配置文件里的 startup 节点）",
+        "IIS 应用池的 .NET CLR 版本设置与应用不符",
+        "运行时安装损坏或文件被隔离"
+      ],
+      "fixes": [
+        {
+          "title": "列出并补齐运行时",
+          "detail": "确认目标版本与架构是否已安装，缺则安装对应版本。",
+          "cmd": "dotnet --list-runtimes"
+        },
+        {
+          "title": "核对 IIS 应用池 CLR 版本",
+          "detail": "应用池的「.NET CLR 版本」要与应用匹配（无托管代码 / v4.0），改完回收应用池。",
+          "cmd": "iisreset /restart"
+        },
+        {
+          "title": "修复 Framework 安装",
+          "detail": "运行 .NET Framework Repair Tool，或在「应用和功能」里修复对应 Framework 版本。"
+        },
+        {
+          "title": "检查位数一致性",
+          "detail": "32 位宿主只能加载 32 位运行时；确认程序与运行时的架构一致。"
+        },
+        {
+          "title": "重置被改动的配置",
+          "detail": "恢复 app.config/web.config 与相关注册表项到默认值，尤其 startup/supportedRuntime 节点。"
+        }
+      ],
+      "keywords": [
+        "0x80131700",
+        "CLR初始化失败",
+        "运行时加载失败",
+        "应用池"
+      ],
+      "tags": [
+        "CLR",
+        "运行时"
+      ]
+    },
+    {
+      "id": "dotnet-network-location-blocked",
+      "category": "dotnet",
+      "title": "从网络位置/压缩包运行被 .NET 安全策略拦截",
+      "codes": [
+        "此程序集从网络位置加载被阻止",
+        "LoadFromRemoteSources",
+        "该文件来自其他计算机，可能被阻止",
+        "Zone.Identifier",
+        "System.NotSupportedException 从网络位置加载程序集",
+        "不允许部分受信任的调用方"
+      ],
+      "severity": "high",
+      "plain": "程序从网上下载或压缩包里直接跑，被拦下了。",
+      "meaning": "Windows 会给下载来的文件打上 Zone.Identifier 备用数据流（标记为 Internet 区域），.NET Framework 4 默认不再以完全信任加载这类程序集，于是抛 SecurityException/NotSupportedException/FileLoadException。从 UNC 共享、映射网络驱动器、压缩包内直接双击运行时同样触发。",
+      "causes": [
+        "文件从浏览器/邮件下载，带 Internet 区域标记",
+        "直接从压缩包内双击运行，解压到临时目录仍带标记",
+        "程序放在 UNC 共享或网络驱动器上运行",
+        "企业策略把该目录划为不受信任区域",
+        "程序集清单要求完全信任，但当前区域只给部分信任"
+      ],
+      "fixes": [
+        {
+          "title": "复制到本地磁盘再运行",
+          "detail": "先把整个程序目录复制到 C:\\App\\ 这类本地固定路径，再运行。"
+        },
+        {
+          "title": "解除文件阻止标记",
+          "detail": "对目录批量 Unblock，或右键文件 → 属性 → 勾选「取消阻止」。",
+          "cmd": "Get-ChildItem -Path 'C:\\App' -Recurse -File | Unblock-File"
+        },
+        {
+          "title": "完整解压后再运行",
+          "detail": "不要从压缩包内直接双击 exe，先全部解压到本地目录。"
+        },
+        {
+          "title": "配置 loadFromRemoteSources",
+          "detail": "开发者可在 app.config 的 <runtime> 节点加 <loadFromRemoteSources enabled=\"true\"/>，让 .NET 4 以完全信任加载远程程序集。"
+        },
+        {
+          "title": "让管理员放行",
+          "detail": "企业环境由 IT 在 AppLocker/WDAC 与 Internet 区域信任设置里放开该路径。"
+        }
+      ],
+      "keywords": [
+        "网络位置",
+        "解除阻止",
+        "Zone.Identifier",
+        "LoadFromRemoteSources",
+        "部分信任"
+      ],
+      "tags": [
+        "软件",
+        "安全策略"
+      ]
+    }
+  ]
+}

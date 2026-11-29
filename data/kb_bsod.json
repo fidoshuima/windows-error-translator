@@ -1,0 +1,3140 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "bsod-irql-not-less-or-equal",
+      "category": "bsod",
+      "title": "IRQL_NOT_LESS_OR_EQUAL",
+      "codes": [
+        "0x0000000A",
+        "0xA",
+        "IRQL_NOT_LESS_OR_EQUAL",
+        "0XA"
+      ],
+      "severity": "critical",
+      "plain": "某个驱动程序访问了它没权限碰的内存。",
+      "meaning": "内核要求代码在指定的中断优先级(IRQL)下运行。某个驱动在这个级别上访问了已被换出或不属于它的内存地址，内核立刻停机保护。四个参数里，第一个通常就是被非法访问的地址，第四个是出错指令所在的地址。",
+      "causes": [
+        "第三方驱动（尤其杀软、虚拟网卡、RGB 灯控、老版显卡驱动）本身有 bug",
+        "内存条不稳定：超频、时序不对、金手指氧化",
+        "驱动与当前 Windows 大版本不匹配",
+        "系统文件被优化工具或清理软件改坏"
+      ],
+      "fixes": [
+        {
+          "title": "先看是哪个驱动",
+          "detail": "蓝屏界面的参数四是出错地址。把 C:\\Windows\\Minidump 里最新的 .dmp 拖进本软件，它会读出涉及的驱动名。没有转储就先开启小内存转储再复现一次。"
+        },
+        {
+          "title": "关掉超频和 XMP",
+          "detail": "进 BIOS 把内存 XMP/EXPO 关掉，恢复默认频率。超频导致的内存错误是这条代码的第一大来源。"
+        },
+        {
+          "title": "跑一遍内存检测",
+          "detail": "Windows 自带工具，重启后自动运行，用「扩展」模式跑完两轮。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "用组件存储里的干净副本覆盖被改坏的系统文件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "用驱动验证器抓现行",
+          "detail": "如果反复蓝屏又找不到元凶，开启驱动验证器，它会让违规的驱动在第一时间蓝屏并把名字写进转储。排查完记得用 reset 关掉，否则机器会一直很卡。",
+          "cmd": "verifier /standard /all"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "驱动",
+        "蓝屏",
+        "超频",
+        "irql"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-memory-management",
+      "category": "bsod",
+      "title": "MEMORY_MANAGEMENT",
+      "codes": [
+        "0x0000001A",
+        "0x1A",
+        "MEMORY_MANAGEMENT",
+        "0X1A"
+      ],
+      "severity": "critical",
+      "plain": "内存管理表被写坏了，通常是内存条本身有问题。",
+      "meaning": "内核维护着物理页面的分配表。某次访问发现表项对不上——要么多了一个不存在的页，要么少了一个已分配的页。这几乎总是“有东西在别处乱写内存”的结果，而最常见的乱写者就是物理内存本身。",
+      "causes": [
+        "内存条颗粒老化、接触不良，或两条不同规格混插",
+        "内存超频（XMP/EXPO）不稳定",
+        "硬盘坏道导致页面文件读写错乱",
+        "某个驱动存在野指针"
+      ],
+      "fixes": [
+        {
+          "title": "先恢复内存默认频率",
+          "detail": "BIOS 里关掉 XMP/EXPO 和任何手动超频，让内存跑 JEDEC 标准频率。这一步能解决大部分此类蓝屏。"
+        },
+        {
+          "title": "跑内存诊断",
+          "detail": "跑完两轮再看结果。只要报错，就基本可以判定内存硬件问题。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "检查磁盘和页面文件",
+          "detail": "页面文件读写错误会伪装成内存错误。先查磁盘，再考虑把虚拟内存设为系统托管。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "逐条拔插内存",
+          "detail": "多条内存的话，只留一条开机用一天，轮换测试，能定位到具体哪条坏了。"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "内存条",
+        "蓝屏",
+        "xmp"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-kmode-exception-not-handled",
+      "category": "bsod",
+      "title": "KMODE_EXCEPTION_NOT_HANDLED",
+      "codes": [
+        "0x0000001E",
+        "0x1E",
+        "KMODE_EXCEPTION_NOT_HANDLED",
+        "0X1E"
+      ],
+      "severity": "critical",
+      "plain": "内核里有个程序出错了，但没人接住这个错误。",
+      "meaning": "某个内核模式组件抛出了异常，而没有任何异常处理器接手，内核只能停机。第一个参数是未处理的异常代码，第二个是出错指令地址——这两项能直接指向具体的驱动。",
+      "causes": [
+        "驱动与系统版本不兼容（最常见于装完系统大更新后）",
+        "安全软件与系统组件互相拦截",
+        "内存故障",
+        "磁盘上的驱动文件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先确认异常代码",
+          "detail": "把转储拖进本软件。异常代码 0x80000003 通常是驱动里写了断点，0xC0000005 是访问越界。"
+        },
+        {
+          "title": "最近装了什么就卸什么",
+          "detail": "新装的杀软、虚拟光驱、外挂、硬件监控工具，按安装时间倒序卸载。"
+        },
+        {
+          "title": "干净启动排除干扰",
+          "detail": "隐藏微软服务后禁用其余服务，重启观察。报错消失说明是第三方服务。",
+          "cmd": "msconfig"
+        },
+        {
+          "title": "跑系统文件校验",
+          "detail": "修复可能损坏的驱动与系统文件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "异常",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-bad-pool-header",
+      "category": "bsod",
+      "title": "BAD_POOL_HEADER",
+      "codes": [
+        "0x00000019",
+        "0x19",
+        "BAD_POOL_HEADER",
+        "0X19"
+      ],
+      "severity": "critical",
+      "plain": "内核内存池的记录被人改乱了。",
+      "meaning": "内核的池分配器在每个内存块前面存着一个小记录头。释放或分配时发现记录头被覆盖，说明有代码越界写了相邻内存。这类错误几乎总是驱动干的，而且往往同一个驱动会在不同机器上表现为不同的代码。",
+      "causes": [
+        "第三方驱动越界写内存（杀软、加密软件、老旧网卡驱动）",
+        "内存条不稳定",
+        "驱动验证器已经开启但配置不当"
+      ],
+      "fixes": [
+        {
+          "title": "看参数一判断类型",
+          "detail": "参数一 0x3 表示释放时记录头已损坏，0x6 表示分配时发现异常，0x20 多为池已耗尽。"
+        },
+        {
+          "title": "查最近安装的驱动",
+          "detail": "重点看带文件过滤、网络拦截、磁盘加密功能的软件，它们注入内核最深。"
+        },
+        {
+          "title": "开启驱动验证器定位",
+          "detail": "让它把违规驱动在第一时间抓出来，抓完记得关。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "排除物理内存因素。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "内存池",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-system-service-exception",
+      "category": "bsod",
+      "title": "SYSTEM_SERVICE_EXCEPTION",
+      "codes": [
+        "0x0000003B",
+        "0x3B",
+        "SYSTEM_SERVICE_EXCEPTION",
+        "0X3B"
+      ],
+      "severity": "critical",
+      "plain": "一个系统服务在切换到内核时崩了。",
+      "meaning": "用户态的系统服务通过系统调用进入内核，在内核里执行时抛出了异常。参数一通常是异常代码，参数四指向出错的指令。它和 0x1E 的区别在于：崩溃发生在“代替用户程序执行内核操作”的过程中。",
+      "causes": [
+        "显卡驱动（尤其旧驱动在新系统上）",
+        "虚拟化软件、模拟器的内核组件",
+        "杀毒软件的文件过滤驱动",
+        "系统更新装到一半被打断"
+      ],
+      "fixes": [
+        {
+          "title": "先更新或回滚显卡驱动",
+          "detail": "这条代码最常见的元凶就是显卡驱动。用官方工具干净卸载后重装 WHQL 版本。"
+        },
+        {
+          "title": "卸载虚拟化/模拟器类软件",
+          "detail": "安卓模拟器、虚拟机、沙盘工具都会装内核组件，冲突时就是这条代码。"
+        },
+        {
+          "title": "检查更新是否完整",
+          "detail": "看系统是否处于“待重启”状态，把更新一次性装完。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "跑系统文件校验",
+          "detail": "修复损坏的内核与驱动文件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "系统服务",
+        "显卡驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-pfn-list-corrupt",
+      "category": "bsod",
+      "title": "PFN_LIST_CORRUPT",
+      "codes": [
+        "0x0000004E",
+        "0x4E",
+        "PFN_LIST_CORRUPT",
+        "0X4E"
+      ],
+      "severity": "critical",
+      "plain": "记录物理内存页的那张表坏了，多半是内存条。",
+      "meaning": "PFN 数据库记录每个物理页的用途和引用计数。参数一说明损坏类型：0x7 是页被释放了两次，0x8 是页被释放到错误的列表，0x99 是页表项指向了不属于它的页。这类错误极少由软件引起。",
+      "causes": [
+        "内存条故障或超频不稳",
+        "内存插槽脏污、接触不良",
+        "驱动越界写内存",
+        "主板内存控制器供电不稳"
+      ],
+      "fixes": [
+        {
+          "title": "先关超频",
+          "detail": "BIOS 恢复默认，包括 XMP。这是最省事也最有效的一步。"
+        },
+        {
+          "title": "跑扩展内存诊断",
+          "detail": "两轮全过才算通过；任何一次报错都说明硬件有问题。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "清理并重插内存",
+          "detail": "断电，拔下内存条用橡皮擦金手指，换插槽再试。"
+        },
+        {
+          "title": "单条内存长时间验证",
+          "detail": "只留一条跑一整天，逐条轮换，直到定位到坏的那条。"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "内存条",
+        "物理页",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-page-fault-in-nonpaged-area",
+      "category": "bsod",
+      "title": "PAGE_FAULT_IN_NONPAGED_AREA",
+      "codes": [
+        "0x00000050",
+        "0x50",
+        "PAGE_FAULT_IN_NONPAGED_AREA",
+        "0X50"
+      ],
+      "severity": "critical",
+      "plain": "系统去读一块本该在内存里的数据，结果发现它不在了。",
+      "meaning": "非分页内存是保证永远留在物理内存里的区域。访问它却触发了缺页，说明地址本身是错的，或者那块内存已经被释放。参数一是被引用的地址，参数四是出错指令地址。",
+      "causes": [
+        "驱动引用了已释放的内存（释放后继续用）",
+        "内存条故障或超频",
+        "系统文件损坏",
+        "第三方安全软件与系统更新冲突"
+      ],
+      "fixes": [
+        {
+          "title": "先确定是软件还是硬件",
+          "detail": "如果每次蓝屏的第一个参数都不同，偏硬件（内存）；如果反复是同一个地址，偏驱动 bug。"
+        },
+        {
+          "title": "卸载最近安装的安全软件",
+          "detail": "杀软的文件过滤驱动是这条代码的高发区，尤其是多款杀软共存时。"
+        },
+        {
+          "title": "跑系统文件校验",
+          "detail": "修复被改坏的系统与驱动文件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "内存检测",
+          "detail": "跑两轮确认内存本身没问题。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "缺页",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-registry-error",
+      "category": "bsod",
+      "title": "REGISTRY_ERROR",
+      "codes": [
+        "0x00000051",
+        "0x51",
+        "REGISTRY_ERROR",
+        "0X51"
+      ],
+      "severity": "critical",
+      "plain": "注册表读不出来了，可能是磁盘或注册表文件损坏。",
+      "meaning": "内核尝试读取注册表配置单元（hive）时发现结构不一致，或无法从磁盘读入该页。这类错误指向存储层：注册表文件在磁盘上坏了，或者磁盘本身读不出来。",
+      "causes": [
+        "硬盘出现坏道或 SSD 掉盘",
+        "注册表配置单元文件损坏",
+        "磁盘控制器驱动异常",
+        "系统盘空间耗尽导致写入失败"
+      ],
+      "fixes": [
+        {
+          "title": "先查磁盘健康",
+          "detail": "看通断电时间、坏块替换、温度。有重映射扇区就尽快备份数据。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter | Format-List"
+        },
+        {
+          "title": "检查文件系统错误",
+          "detail": "需要重启后执行，会扫描并修复坏扇区。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "腾出系统盘空间",
+          "detail": "至少保留 15% 空闲，否则注册表和页面文件都写不进去。",
+          "cmd": "cleanmgr"
+        },
+        {
+          "title": "从备份恢复注册表",
+          "detail": "如果有系统还原点，恢复到出问题之前的时间点，比手工修注册表安全得多。"
+        }
+      ],
+      "keywords": [
+        "注册表",
+        "硬盘",
+        "坏道",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬盘"
+      ]
+    },
+    {
+      "id": "bsod-kernel-data-inpage-error",
+      "category": "bsod",
+      "title": "KERNEL_DATA_INPAGE_ERROR",
+      "codes": [
+        "0x0000007A",
+        "0x7A",
+        "KERNEL_DATA_INPAGE_ERROR",
+        "0X7A"
+      ],
+      "severity": "critical",
+      "plain": "系统想把数据从硬盘读回内存，但读失败了。",
+      "meaning": "内核需要某个页面，向磁盘发起了读请求，结果没读回来。参数二直接就是失败的状态码：0xC000000E 表示找不到设备，0xC000009C 表示磁盘上有坏扇区，0xC0000185 表示 I/O 错误。",
+      "causes": [
+        "硬盘出现坏道（最常见）",
+        "SATA/ NVMe 数据线松动或损坏",
+        "SSD 固件问题或寿命耗尽",
+        "内存故障导致数据在传输中出错"
+      ],
+      "fixes": [
+        {
+          "title": "先接上硬盘看健康度",
+          "detail": "重点看「重映射扇区计数」和「待映射扇区」，非零就要立刻备份。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter | Format-List"
+        },
+        {
+          "title": "查磁盘错误",
+          "detail": "重启后执行，会尝试修复文件系统和坏扇区。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "检查数据线和接口",
+          "detail": "换一根 SATA 线、换个主板接口，笔记本则重插 M.2 固态。这一步成本最低但经常有效。"
+        },
+        {
+          "title": "立即备份重要数据",
+          "detail": "这条代码出现后，硬盘往往在几周内彻底坏掉。先备份，再谈修复。"
+        }
+      ],
+      "keywords": [
+        "硬盘",
+        "坏道",
+        "ssd",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬盘"
+      ]
+    },
+    {
+      "id": "bsod-kernel-stack-inpage-error",
+      "category": "bsod",
+      "title": "KERNEL_STACK_INPAGE_ERROR",
+      "codes": [
+        "0x00000077",
+        "0x77",
+        "KERNEL_STACK_INPAGE_ERROR",
+        "0X77"
+      ],
+      "severity": "critical",
+      "plain": "内核要从页面文件里读数据，但读取失败了。",
+      "meaning": "和 0x7A 类似，但失败发生在读取页面文件（pagefile.sys）的过程中。参数二同样是状态码，参数三、四是导致失败的 I/O 错误码和出错的页地址。",
+      "causes": [
+        "页面文件所在磁盘有坏道",
+        "页面文件被安全软件锁定或损坏",
+        "系统盘空间不足",
+        "内存条故障"
+      ],
+      "fixes": [
+        {
+          "title": "检查磁盘与文件系统",
+          "detail": "先排除硬件，再动页面文件设置。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "重建页面文件",
+          "detail": "系统属性 → 高级 → 性能设置 → 高级 → 虚拟内存，先设为无分页文件并重启，再改回系统托管并重启。"
+        },
+        {
+          "title": "跑内存诊断",
+          "detail": "内存错误也会让写进页面文件的数据本身是坏的。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "腾出磁盘空间",
+          "detail": "系统盘至少要留出内存容量 1.5 倍的空闲。",
+          "cmd": "cleanmgr"
+        }
+      ],
+      "keywords": [
+        "页面文件",
+        "虚拟内存",
+        "硬盘",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-special-pool-detected-memory-corruption",
+      "category": "bsod",
+      "title": "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION",
+      "codes": [
+        "0x000000C1",
+        "0xC1",
+        "SPECIAL_POOL_DETECTED_MEMORY_CORRUPTION",
+        "0XC1"
+      ],
+      "severity": "critical",
+      "plain": "有代码写越界了，踩坏了相邻的内存块。",
+      "meaning": "特殊池在每块内存前后都放了守卫标记。检测到标记被改，说明有驱动写了超出自己申请范围的数据。参数二指向被踩坏的那块内存，参数四是出错地址。",
+      "causes": [
+        "驱动存在缓冲区溢出（尤其老驱动）",
+        "安全软件与系统组件冲突",
+        "驱动验证器已开启并抓到违规"
+      ],
+      "fixes": [
+        {
+          "title": "用驱动验证器抓名字",
+          "detail": "这是定位此类问题最有效的手段，违规驱动会立刻被点名。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "按安装时间倒序卸载驱动",
+          "detail": "重点怀疑虚拟网卡、磁盘加密、外设配套软件。"
+        },
+        {
+          "title": "更新主板芯片组驱动",
+          "detail": "老芯片组驱动在新系统上常有越界问题。"
+        },
+        {
+          "title": "记得关掉验证器",
+          "detail": "排查结束后必须关闭，否则系统会持续变慢并频繁蓝屏。",
+          "cmd": "verifier /reset"
+        }
+      ],
+      "keywords": [
+        "内存越界",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-bad-pool-caller",
+      "category": "bsod",
+      "title": "BAD_POOL_CALLER",
+      "codes": [
+        "0x000000C2",
+        "0xC2",
+        "BAD_POOL_CALLER",
+        "0XC2"
+      ],
+      "severity": "critical",
+      "plain": "有程序用错误的方式申请或释放内存。",
+      "meaning": "内核池分配器发现调用方式不合法：可能是释放了不属于自己的内存、重复释放、或者在不该等待的时机请求了可等待的内存。参数一说明具体的违规类型。",
+      "causes": [
+        "驱动 bug（最常见）",
+        "开启驱动验证器后暴露的既有问题",
+        "第三方内核组件版本不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "看参数一判断类型",
+          "detail": "0x7 是试图释放已释放的内存，0x99 是尝试分配大小为 0 的内存，0xC 是 IRQL 不合法。"
+        },
+        {
+          "title": "开启验证器复现",
+          "detail": "在能稳定复现的操作下开启，抓完立刻关闭。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "卸载近期新增的内核软件",
+          "detail": "虚拟光驱、沙盘、外挂、老式杀软。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "内存池",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-corrupted-expool",
+      "category": "bsod",
+      "title": "DRIVER_CORRUPTED_EXPOOL",
+      "codes": [
+        "0x000000C5",
+        "0xC5",
+        "DRIVER_CORRUPTED_EXPOOL",
+        "0XC5"
+      ],
+      "severity": "critical",
+      "plain": "某驱动在错误的中断级别上访问了内存池。",
+      "meaning": "系统尝试访问一块内存，但当前的中断优先级(IRQL)太高，不允许访问可分页的池内存。参数一就是被访问的地址，参数四是出错指令地址。",
+      "causes": [
+        "驱动在中断处理程序里访问了可分页内存",
+        "老驱动在新系统上运行",
+        "内存本身有问题"
+      ],
+      "fixes": [
+        {
+          "title": "定位出错驱动",
+          "detail": "参数四指向的指令属于哪个模块，就是哪个驱动的问题。用转储分析可以确认。"
+        },
+        {
+          "title": "更新所有外设驱动",
+          "detail": "尤其网卡、无线网卡、读卡器这类老驱动。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "排除物理内存因素。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "用验证器确认",
+          "detail": "开启后复现，违规驱动会被点名。",
+          "cmd": "verifier /standard /all"
+        }
+      ],
+      "keywords": [
+        "驱动",
+        "内存池",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-kernel-mode-heap-corruption",
+      "category": "bsod",
+      "title": "KERNEL_MODE_HEAP_CORRUPTION",
+      "codes": [
+        "0x0000013A",
+        "0x13A",
+        "KERNEL_MODE_HEAP_CORRUPTION",
+        "0X13A"
+      ],
+      "severity": "critical",
+      "plain": "内核自己的堆内存被写坏了。",
+      "meaning": "内核堆和用户态堆是两套东西。这条代码表示内核堆的元数据被破坏，通常是某个驱动越界写、或释放后继续使用造成的。它比池损坏更难定位，因为破坏发生的时间和崩溃时间往往隔很久。",
+      "causes": [
+        "驱动越界写或释放后使用（use-after-free）",
+        "安全软件的内核组件",
+        "内存故障放大了问题"
+      ],
+      "fixes": [
+        {
+          "title": "开驱动验证器并复现",
+          "detail": "这类问题只能在破坏发生的瞬间抓。验证器是唯一有效手段。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "用「特殊池」提高命中率",
+          "detail": "针对性地对可疑驱动启用特殊池，能让越界立刻触发。",
+          "cmd": "gflags /r +0x100 /k +0x100"
+        },
+        {
+          "title": "逐个排除内核软件",
+          "detail": "按最近安装时间倒序，一次卸一个，观察一天。"
+        },
+        {
+          "title": "排查完关闭验证器",
+          "detail": "否则性能会明显下降。",
+          "cmd": "verifier /reset"
+        }
+      ],
+      "keywords": [
+        "内核堆",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-ntfs-file-system",
+      "category": "bsod",
+      "title": "NTFS_FILE_SYSTEM",
+      "codes": [
+        "0x00000024",
+        "0x24",
+        "NTFS_FILE_SYSTEM",
+        "0X24"
+      ],
+      "severity": "critical",
+      "plain": "读写 NTFS 磁盘时文件系统层出错了。",
+      "meaning": "NTFS 驱动在处理文件系统结构时发现异常。参数一说明类型：0x0 是 NTFS 自身记录不一致，0x2 是磁盘上的数据结构损坏。它常常是硬盘坏道的前兆。",
+      "causes": [
+        "硬盘坏道、SSD 掉盘",
+        "文件系统结构损坏（异常断电后常见）",
+        "磁盘控制器驱动或固件问题",
+        "第三方磁盘加密/压缩软件"
+      ],
+      "fixes": [
+        {
+          "title": "立即备份数据",
+          "detail": "这条代码出现后，磁盘随时可能彻底坏。先备份再修复。"
+        },
+        {
+          "title": "检查磁盘错误",
+          "detail": "重启后执行，会修复文件系统结构并标记坏扇区。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "看 SMART 健康",
+          "detail": "重映射扇区非零就是硬件问题的铁证。",
+          "cmd": "Get-PhysicalDisk | Get-StorageReliabilityCounter | Format-List"
+        },
+        {
+          "title": "卸载磁盘加密软件",
+          "detail": "BitLocker 之外的第三方加密工具常与 NTFS 驱动冲突。"
+        }
+      ],
+      "keywords": [
+        "ntfs",
+        "硬盘",
+        "坏道",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬盘"
+      ]
+    },
+    {
+      "id": "bsod-reference-by-pointer",
+      "category": "bsod",
+      "title": "REFERENCE_BY_POINTER",
+      "codes": [
+        "0x00000018",
+        "0x18",
+        "REFERENCE_BY_POINTER",
+        "0X18"
+      ],
+      "severity": "high",
+      "plain": "有对象被错误地增加了引用计数。",
+      "meaning": "内核对象靠引用计数决定何时释放。有代码对一个对象做了不该做的引用操作，导致它被提前释放或永不释放。参数一是对象地址，参数二是对象类型。",
+      "causes": [
+        "驱动对对象的生命周期管理有 bug",
+        "杀软等深度注入内核的软件",
+        "老驱动在新系统上行为异常"
+      ],
+      "fixes": [
+        {
+          "title": "用验证器定位",
+          "detail": "开启后违规操作会立刻蓝屏并被记录。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "更新或移除可疑驱动",
+          "detail": "按安装时间倒序排查。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "排查完关闭验证器",
+          "detail": "避免长期性能损失。",
+          "cmd": "verifier /reset"
+        }
+      ],
+      "keywords": [
+        "引用计数",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-no-more-irp-stack-locations",
+      "category": "bsod",
+      "title": "NO_MORE_IRP_STACK_LOCATIONS",
+      "codes": [
+        "0x00000035",
+        "0x35",
+        "NO_MORE_IRP_STACK_LOCATIONS",
+        "0X35"
+      ],
+      "severity": "high",
+      "plain": "驱动把 I/O 请求的调用栈用光了。",
+      "meaning": "每个 I/O 请求包(IRP)预留了固定数量的栈位置供驱动层层传递。某个驱动没有正确调用 IoSkipCurrentIrpStackLocation，导致栈耗尽。典型现象是“一装某个过滤驱动就蓝屏”。",
+      "causes": [
+        "文件过滤驱动（杀软、备份、同步盘）实现有误",
+        "多个过滤驱动叠加在同一设备上",
+        "过时的驱动在新系统上栈用法不兼容"
+      ],
+      "fixes": [
+        {
+          "title": "卸载最近安装的过滤驱动类软件",
+          "detail": "同步盘、备份、加密、杀软都属于这一类，只留一个。"
+        },
+        {
+          "title": "更新到厂商最新版本",
+          "detail": "这类 bug 通常在新版里已修。"
+        },
+        {
+          "title": "用栈使用情况定位",
+          "detail": "在转储里看 IRP 栈剩余位置为 0 的那一层属于哪个驱动。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "irp",
+        "过滤驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-invalid-work-queue-item",
+      "category": "bsod",
+      "title": "INVALID_WORK_QUEUE_ITEM",
+      "codes": [
+        "0x00000096",
+        "0x96",
+        "INVALID_WORK_QUEUE_ITEM",
+        "0X96"
+      ],
+      "severity": "high",
+      "plain": "有驱动往系统的任务队列里塞了个坏指针。",
+      "meaning": "系统工作队列用来延迟执行任务。某个驱动提交了一个无效或已释放的队列项，系统在取出执行时发现指针不对，于是停机。参数一就是那个坏指针。",
+      "causes": [
+        "驱动重复提交同一个队列项",
+        "提交后立刻释放了队列项内存",
+        "老驱动与新系统的工作队列实现不兼容"
+      ],
+      "fixes": [
+        {
+          "title": "按安装时间排查驱动",
+          "detail": "这条代码几乎百分百是驱动问题，重点看老式硬件配套软件。"
+        },
+        {
+          "title": "开启验证器抓现行",
+          "detail": "能在提交的瞬间抓到调用者。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "更新主板与外设驱动",
+          "detail": "尤其是一些只出过一版驱动的老设备。"
+        },
+        {
+          "title": "禁用可疑的常驻服务",
+          "detail": "用干净启动逐个排除。",
+          "cmd": "msconfig"
+        }
+      ],
+      "keywords": [
+        "工作队列",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-reg-invalid-callback",
+      "category": "bsod",
+      "title": "REG_INVALID_CALLBACK",
+      "codes": [
+        "0x00000099",
+        "0x99",
+        "REG_INVALID_CALLBACK",
+        "0X99"
+      ],
+      "severity": "high",
+      "plain": "注册表回调里出现了非法操作。",
+      "meaning": "有驱动注册了注册表变更回调，但在回调里做了不允许的操作（比如在回调中再次修改注册表）。参数一是被操作的注册表对象，参数三是操作类型。",
+      "causes": [
+        "安全软件通过注册表回调做防护时实现有误",
+        "多个安全软件同时挂钩注册表",
+        "老式防护驱动与新系统不兼容"
+      ],
+      "fixes": [
+        {
+          "title": "只保留一款安全软件",
+          "detail": "两款杀软同时挂注册表回调，冲突概率极高。"
+        },
+        {
+          "title": "卸载旧版安全软件",
+          "detail": "换用与当前系统版本匹配的版本。"
+        },
+        {
+          "title": "用验证器确认",
+          "detail": "开启后可抓到具体驱动。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "注册表",
+        "回调",
+        "杀软",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-kernel-security-check-failure",
+      "category": "bsod",
+      "title": "KERNEL_SECURITY_CHECK_FAILURE",
+      "codes": [
+        "0x00000139",
+        "0x139",
+        "KERNEL_SECURITY_CHECK_FAILURE",
+        "0X139"
+      ],
+      "severity": "critical",
+      "plain": "内核发现自己的关键数据结构被破坏了。",
+      "meaning": "这是内核的完整性自检失败。参数二说明失败类型：0x0 是栈缓冲区溢出，0x1 是数组越界，0x2 是类型转换错误，0x3 是栈上出现了不该有的数据。它常被当作“内存或驱动有问题”的信号。",
+      "causes": [
+        "驱动在栈上写了超出缓冲区的数据",
+        "内存条不稳定",
+        "系统文件被篡改或损坏",
+        "某些“优化”工具改了内核结构"
+      ],
+      "fixes": [
+        {
+          "title": "先卸载系统优化/破解工具",
+          "detail": "这类工具直接改内核结构，是这条代码的常见来源。"
+        },
+        {
+          "title": "跑系统文件校验",
+          "detail": "修复被改坏的内核文件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "跑内存诊断",
+          "detail": "排除硬件因素。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "看参数二判断类型",
+          "detail": "0x0/0x1 偏驱动越界，0x3 偏内存损坏，方向不同。"
+        }
+      ],
+      "keywords": [
+        "内核",
+        "完整性",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-irql-not-less-or-equal",
+      "category": "bsod",
+      "title": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+      "codes": [
+        "0x000000D1",
+        "0xD1",
+        "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+        "0XD1"
+      ],
+      "severity": "critical",
+      "plain": "某个驱动在错误的中断级别上访问了内存。",
+      "meaning": "和 0x0A 是近亲,区别在于这次违规发生在驱动处理中断的时候。参数一是被访问的地址,参数四是出错指令所在的位置——参数四是定位元凶的关键,它落在哪个模块,就是哪个驱动有问题。",
+      "causes": [
+        "网卡、无线网卡、USB 控制器等外设驱动有 bug",
+        "显卡驱动与系统版本不匹配",
+        "虚拟网卡(VPN、虚拟机、加速器)驱动冲突",
+        "内存条不稳定把问题放大"
+      ],
+      "fixes": [
+        {
+          "title": "先看参数四落在哪个驱动",
+          "detail": "把 .dmp 拖进本软件,它会标出涉及的 .sys。网卡类(rtwlane/netwtw/ndis)和显卡类最常见。"
+        },
+        {
+          "title": "更新或回退网卡驱动",
+          "detail": "无线网卡驱动是这条代码的第一大来源。厂商官网的稳定版往往比最新版更靠谱。"
+        },
+        {
+          "title": "卸载 VPN / 加速器 / 虚拟机",
+          "detail": "它们会装虚拟网卡驱动,和物理网卡驱动抢占同一层。"
+        },
+        {
+          "title": "跑系统文件校验",
+          "detail": "修复可能损坏的驱动文件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "驱动",
+        "网卡",
+        "irql",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-verifier-detected-violation",
+      "category": "bsod",
+      "title": "DRIVER_VERIFIER_DETECTED_VIOLATION",
+      "codes": [
+        "0x000000C4",
+        "0xC4",
+        "DRIVER_VERIFIER_DETECTED_VIOLATION",
+        "0XC4"
+      ],
+      "severity": "high",
+      "plain": "驱动验证器抓到了一个驱动违规。",
+      "meaning": "这条蓝屏是你主动开启驱动验证器后产生的——它代表“抓到了”，而不是“系统病了”。参数一说明违规类型(如 0xE1 是非法访问已释放内存,0x50 是分页错误),参数二通常就是违规驱动的名字或地址。",
+      "causes": [
+        "某个驱动确实存在内存越界、释放后使用等 bug",
+        "驱动签名不规范或版本过旧",
+        "验证器设置过严,对正常驱动也报错"
+      ],
+      "fixes": [
+        {
+          "title": "先看参数二里的驱动名",
+          "detail": "转储里会直接写出违规者。拿到名字就可以更新或卸载它。"
+        },
+        {
+          "title": "更新那个驱动",
+          "detail": "去厂商官网找最新版,不要用第三方驱动包。"
+        },
+        {
+          "title": "关掉验证器",
+          "detail": "这是排查工具,不是长期设置。排查完立刻关闭。",
+          "cmd": "verifier /reset"
+        },
+        {
+          "title": "重启后确认已关闭",
+          "detail": "验证器状态要重启才生效,用查询命令确认。",
+          "cmd": "verifier /querysettings"
+        }
+      ],
+      "keywords": [
+        "驱动验证器",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-verifier-iomanager-violation",
+      "category": "bsod",
+      "title": "DRIVER_VERIFIER_IOMANAGER_VIOLATION",
+      "codes": [
+        "0x000000C9",
+        "0xC9",
+        "DRIVER_VERIFIER_IOMANAGER_VIOLATION",
+        "0XC9"
+      ],
+      "severity": "high",
+      "plain": "驱动验证器发现某个驱动的 I/O 处理不合规。",
+      "meaning": "I/O 验证器检查驱动是否正确处理 I/O 请求包。违规通常表现为:没检查参数就使用、在错误的 IRQL 上完成请求、或重复完成同一个请求。",
+      "causes": [
+        "驱动对 IRP 的生命周期管理有误",
+        "老驱动在新系统上行为不兼容",
+        "驱动未正确处理取消请求"
+      ],
+      "fixes": [
+        {
+          "title": "看参数一确认违规类型",
+          "detail": "0x21B 是重复完成 IRP,0x23E 是在错误 IRQL 完成 IRP。"
+        },
+        {
+          "title": "更新对应驱动",
+          "detail": "这类 bug 在新版里通常已修。"
+        },
+        {
+          "title": "关闭验证器",
+          "detail": "排查完必须关。",
+          "cmd": "verifier /reset"
+        },
+        {
+          "title": "如果必须保留旧驱动",
+          "detail": "考虑换设备或降级系统版本,而不是长期开验证器。"
+        }
+      ],
+      "keywords": [
+        "驱动验证器",
+        "io",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-unloaded-without-cancelling-pending-operations",
+      "category": "bsod",
+      "title": "DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS",
+      "codes": [
+        "0x000000CE",
+        "0xCE",
+        "DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS",
+        "0XCE"
+      ],
+      "severity": "critical",
+      "plain": "一个驱动卸载了,但它还有没处理完的任务。",
+      "meaning": "驱动被卸载时,它之前排队的定时器、工作项或 I/O 请求还在等系统执行。等系统去执行时,代码已经不在了,于是崩溃。参数一是被释放的内存地址,参数三是驱动名——这个参数极其有用。",
+      "causes": [
+        "驱动卸载逻辑有 bug(常见于可热插拔设备的驱动)",
+        "安全软件被强制结束或卸载不干净",
+        "驱动更新过程中被打断"
+      ],
+      "fixes": [
+        {
+          "title": "读参数三拿到驱动名",
+          "detail": "这是最直接的线索,拿到就去更新或彻底卸载它。"
+        },
+        {
+          "title": "正常卸载而不是强杀进程",
+          "detail": "任务管理器强杀安全软件进程会留下未清理的驱动。"
+        },
+        {
+          "title": "用官方卸载工具",
+          "detail": "杀软和显卡驱动都有专用清理工具,别只靠控制面板。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "驱动卸载",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-thread-stuck-in-device-driver",
+      "category": "bsod",
+      "title": "THREAD_STUCK_IN_DEVICE_DRIVER",
+      "codes": [
+        "0x000000EA",
+        "0xEA",
+        "THREAD_STUCK_IN_DEVICE_DRIVER",
+        "0XEA"
+      ],
+      "severity": "high",
+      "plain": "某个线程卡在驱动里出不来了。",
+      "meaning": "一个线程进入驱动后长时间没有返回,系统等不下去就蓝屏。这是老式显卡驱动时代的经典代码,现在多见于虚拟机里的旧显卡驱动,或真的卡死的硬件。",
+      "causes": [
+        "显卡驱动死循环(尤其虚拟机中的模拟显卡)",
+        "硬件设备无响应(硬盘、光驱、USB 设备)",
+        "驱动在等一个永远不会来的中断"
+      ],
+      "fixes": [
+        {
+          "title": "如果是虚拟机",
+          "detail": "先给虚拟机装增强工具,或改用支持更好的显卡模式。"
+        },
+        {
+          "title": "更新显卡驱动",
+          "detail": "实体机上也一样,驱动死循环是首要原因。"
+        },
+        {
+          "title": "拔掉可疑外设",
+          "detail": "USB 设备、扩展卡逐个排除,看是否某设备让驱动卡死。"
+        },
+        {
+          "title": "检查硬盘响应",
+          "detail": "硬盘掉盘时驱动会一直等 I/O。",
+          "cmd": "chkdsk C: /f /r"
+        }
+      ],
+      "keywords": [
+        "线程卡死",
+        "显卡驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-power-state-failure",
+      "category": "bsod",
+      "title": "DRIVER_POWER_STATE_FAILURE",
+      "codes": [
+        "0x0000009F",
+        "0x9F",
+        "DRIVER_POWER_STATE_FAILURE",
+        "0X9F"
+      ],
+      "severity": "critical",
+      "plain": "某个驱动没能正确响应休眠或唤醒。",
+      "meaning": "系统在睡眠、休眠、关机或唤醒时,会通知所有驱动做准备。有驱动超时没回应,系统只能停机。参数三指向出问题的设备对象,参数四指向它的驱动——这两个参数能直接锁定设备。",
+      "causes": [
+        "网卡/蓝牙/USB 控制器驱动与快速启动不兼容",
+        "外接设备(扩展坞、USB hub、键鼠)在睡眠时断电异常",
+        "快速启动(Fast Startup)与老驱动冲突",
+        "电源计划被第三方工具改坏"
+      ],
+      "fixes": [
+        {
+          "title": "先关掉快速启动",
+          "detail": "这是最高频的解决办法,成本也最低。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "拔掉外设再试睡眠",
+          "detail": "扩展坞、USB hub、外接硬盘是最常见的元凶。"
+        },
+        {
+          "title": "更新网卡和蓝牙驱动",
+          "detail": "这两类设备参与唤醒,驱动不兼容就会 0x9F。"
+        },
+        {
+          "title": "关掉设备电源管理里的“允许关闭此设备以节约电源”",
+          "detail": "设备管理器 → 各设备属性 → 电源管理。"
+        },
+        {
+          "title": "看参数三四是哪个设备",
+          "detail": "把转储拖进本软件,可以读出场设备信息。"
+        }
+      ],
+      "keywords": [
+        "睡眠",
+        "休眠",
+        "电源",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "电源"
+      ]
+    },
+    {
+      "id": "bsod-internal-power-error",
+      "category": "bsod",
+      "title": "INTERNAL_POWER_ERROR",
+      "codes": [
+        "0x000000A0",
+        "0xA0",
+        "INTERNAL_POWER_ERROR",
+        "0XA0"
+      ],
+      "severity": "critical",
+      "plain": "电源管理模块自己出了内部错误。",
+      "meaning": "电源策略引擎在处理休眠、唤醒或电源状态转换时遇到无法继续的状态。参数一说明错误类型,参数二给出具体子类型。它常与休眠文件、电源驱动相关。",
+      "causes": [
+        "休眠文件(hiberfil.sys)损坏",
+        "电源管理驱动与固件不兼容",
+        "BIOS/UEFI 电源相关设置有误",
+        "主板电池没电导致电源配置丢失"
+      ],
+      "fixes": [
+        {
+          "title": "关掉休眠和快速启动",
+          "detail": "同时清掉可能损坏的休眠文件,重启后系统会重建。",
+          "cmd": "powercfg /h off"
+        },
+        {
+          "title": "重置电源计划",
+          "detail": "把当前计划恢复默认,排除第三方工具改坏的可能。",
+          "cmd": "powercfg /restoredefaultschemes"
+        },
+        {
+          "title": "更新 BIOS",
+          "detail": "电源管理相关 bug 常通过 BIOS 更新修复。"
+        },
+        {
+          "title": "检查主板电池",
+          "detail": "CMOS 电池没电会导致每次断电后电源配置错乱。"
+        }
+      ],
+      "keywords": [
+        "电源",
+        "休眠",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "电源"
+      ]
+    },
+    {
+      "id": "bsod-acpi-bios-error",
+      "category": "bsod",
+      "title": "ACPI_BIOS_ERROR",
+      "codes": [
+        "0x000000A5",
+        "0xA5",
+        "ACPI_BIOS_ERROR",
+        "0XA5"
+      ],
+      "severity": "critical",
+      "plain": "主板固件(BIOS/UEFI)给系统的信息有误。",
+      "meaning": "ACPI 是系统和主板之间的约定。系统按约定去读某个表,发现内容不合法或缺失。这类错误几乎总是固件层面的问题,重装系统解决不了。",
+      "causes": [
+        "BIOS/UEFI 版本过旧或本身有 bug",
+        "BIOS 设置被改乱(尤其开了不支持的 SATA 模式)",
+        "主板电池没电,设置丢失",
+        "虚拟机未启用 ACPI 支持"
+      ],
+      "fixes": [
+        {
+          "title": "先恢复 BIOS 默认设置",
+          "detail": "进 BIOS 选 Load Optimized Defaults,保存重启。这一步能解决大部分情况。"
+        },
+        {
+          "title": "更新 BIOS 到最新版",
+          "detail": "去主板厂商官网按型号下载,注意不要断电。"
+        },
+        {
+          "title": "检查 SATA 模式",
+          "detail": "改成 AHCI,不要用 IDE 或 RAID 模式混装系统。"
+        },
+        {
+          "title": "换 CMOS 电池",
+          "detail": "老机器上电池没电会导致设置反复丢失。"
+        }
+      ],
+      "keywords": [
+        "bios",
+        "acpi",
+        "主板",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-video-driver-init-failure",
+      "category": "bsod",
+      "title": "VIDEO_DRIVER_INIT_FAILURE",
+      "codes": [
+        "0x000000B4",
+        "0xB4",
+        "VIDEO_DRIVER_INIT_FAILURE",
+        "0XB4"
+      ],
+      "severity": "critical",
+      "plain": "显卡驱动没能启动起来。",
+      "meaning": "系统启动时初始化显示驱动失败,连基本的图形输出都没建立起来。这是“开机就蓝屏、连桌面都看不到”的典型原因之一。",
+      "causes": [
+        "显卡驱动损坏或不匹配",
+        "显卡硬件故障或供电不足",
+        "多显卡切换(核显+独显)配置冲突",
+        "BIOS 里显示输出设置错误"
+      ],
+      "fixes": [
+        {
+          "title": "进安全模式卸载显卡驱动",
+          "detail": "安全模式下用官方清理工具彻底卸载,再重启装 WHQL 版。"
+        },
+        {
+          "title": "用核显输出试一次",
+          "detail": "独显有问题时,换主板视频接口能看到桌面就说明显卡本身可疑。"
+        },
+        {
+          "title": "检查显卡供电",
+          "detail": "确认辅助供电线插好,电源功率是否够。"
+        },
+        {
+          "title": "更新 BIOS",
+          "detail": "部分主板需要 BIOS 更新才能正确初始化新显卡。"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "bsod-attempted-switch-from-dpc",
+      "category": "bsod",
+      "title": "ATTEMPTED_SWITCH_FROM_DPC",
+      "codes": [
+        "0x000000B8",
+        "0xB8",
+        "ATTEMPTED_SWITCH_FROM_DPC",
+        "0XB8"
+      ],
+      "severity": "critical",
+      "plain": "有驱动在中断处理里试图切换线程。",
+      "meaning": "延迟过程调用(DPC)运行在很高的中断级别上,这个级别不允许切换线程或等待。某个驱动在这里调用了会等待的函数,系统只能停机。参数一是被换出的线程,参数二是出错前的状态。",
+      "causes": [
+        "驱动在 DPC 里调用了会阻塞的 API",
+        "老驱动与新系统内核行为不兼容",
+        "驱动验证器抓到的既有问题"
+      ],
+      "fixes": [
+        {
+          "title": "用验证器定位驱动",
+          "detail": "这类问题几乎只能靠验证器在发生时抓到。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "更新全部外设驱动",
+          "detail": "尤其网卡、USB 控制器。"
+        },
+        {
+          "title": "按安装时间排查",
+          "detail": "最近装的内核软件优先怀疑。"
+        },
+        {
+          "title": "排查完关闭验证器",
+          "detail": "避免长期性能损失。",
+          "cmd": "verifier /reset"
+        }
+      ],
+      "keywords": [
+        "dpc",
+        "中断",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-attempted-write-to-readonly-memory",
+      "category": "bsod",
+      "title": "ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+      "codes": [
+        "0x000000BE",
+        "0xBE",
+        "ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+        "0XBE"
+      ],
+      "severity": "critical",
+      "plain": "有代码试图写只读内存。",
+      "meaning": "某块内存被标记为只读(通常是驱动代码段或常量区),却有代码往里写。参数一是被写的地址,参数二是指令地址。这基本可以断定是驱动 bug。",
+      "causes": [
+        "驱动试图修改自己的只读代码段",
+        "系统文件被补丁工具篡改",
+        "内存故障"
+      ],
+      "fixes": [
+        {
+          "title": "校验系统文件",
+          "detail": "先修复被改坏的系统与驱动文件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "卸载系统修改类工具",
+          "detail": "破解、去限制、内核汉化类工具会改只读内存。"
+        },
+        {
+          "title": "更新可疑驱动",
+          "detail": "参数二指向的模块就是违规者。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "排除硬件因素。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "只读内存",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-driver-overran-stack-buffer",
+      "category": "bsod",
+      "title": "DRIVER_OVERRAN_STACK_BUFFER",
+      "codes": [
+        "0x000000F7",
+        "0xF7",
+        "DRIVER_OVERRAN_STACK_BUFFER",
+        "0XF7"
+      ],
+      "severity": "critical",
+      "plain": "驱动的栈缓冲区溢出了。",
+      "meaning": "编译器在函数栈上放了 cookie 检查。函数返回时发现 cookie 被改,说明有代码写了超出局部变量范围的数据。这是典型的栈溢出漏洞触发。参数三是 cookie 值,参数四是实际值。",
+      "causes": [
+        "驱动存在栈溢出漏洞(可能被恶意利用)",
+        "驱动与系统版本严重不匹配",
+        "第三方注入的内核模块"
+      ],
+      "fixes": [
+        {
+          "title": "立即更新该驱动",
+          "detail": "栈溢出属于安全漏洞级别,必须换新版。"
+        },
+        {
+          "title": "卸载来源不明的内核模块",
+          "detail": "外挂、破解、来路不明的“优化”驱动风险很高。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件被替换。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "扫描恶意软件",
+          "detail": "这类漏洞常被利用来提权。",
+          "cmd": "Start-MpScan -ScanType FullScan"
+        }
+      ],
+      "keywords": [
+        "栈溢出",
+        "驱动",
+        "安全",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-attempted-execute-of-noexecute-memory",
+      "category": "bsod",
+      "title": "ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY",
+      "codes": [
+        "0x000000FC",
+        "0xFC",
+        "ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY",
+        "0XFC"
+      ],
+      "severity": "critical",
+      "plain": "系统试图执行一段被标记为不可执行的内存。",
+      "meaning": "现代系统用 DEP(数据执行保护)把纯数据页标记为不可执行。有代码跳到了数据区去执行,被硬件拦下。参数一是那个地址,参数二是该页的保护属性。",
+      "causes": [
+        "驱动跳转到了已释放或错误的内存地址",
+        "显卡驱动常见(尤其旧版)",
+        "内存故障导致指令指针错乱"
+      ],
+      "fixes": [
+        {
+          "title": "更新显卡驱动",
+          "detail": "这条代码在显卡驱动上出现频率很高。"
+        },
+        {
+          "title": "更新全部可疑驱动",
+          "detail": "参数指向的模块就是元凶。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "排除硬件因素。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的系统组件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "dep",
+        "不可执行",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-critical-structure-corruption",
+      "category": "bsod",
+      "title": "CRITICAL_STRUCTURE_CORRUPTION",
+      "codes": [
+        "0x00000109",
+        "0x109",
+        "CRITICAL_STRUCTURE_CORRUPTION",
+        "0X109"
+      ],
+      "severity": "critical",
+      "plain": "内核的关键代码或数据被改了。",
+      "meaning": "系统维护着一份内核关键结构的校验值。发现不匹配,说明有东西修改了内核代码或数据表——这可能是恶意软件、破解工具,也可能是故意关闭了驱动签名校验。",
+      "causes": [
+        "恶意软件试图挂钩内核",
+        "第三方工具关闭了驱动签名强制或修改了内核",
+        "安全软件的深度防护组件",
+        "内存故障"
+      ],
+      "fixes": [
+        {
+          "title": "先做全盘杀毒",
+          "detail": "这是最需要警惕的一条代码,优先排除恶意软件。",
+          "cmd": "Start-MpScan -ScanType FullScan"
+        },
+        {
+          "title": "检查驱动签名是否被禁用",
+          "detail": "被改成测试模式或关闭签名校验,是这条蓝屏的常见前提。",
+          "cmd": "bcdedit /enum {current}"
+        },
+        {
+          "title": "恢复测试模式设置",
+          "detail": "如果之前开过测试模式,关掉它。",
+          "cmd": "bcdedit /set testsigning off"
+        },
+        {
+          "title": "卸载系统修改类工具",
+          "detail": "内核汉化、破解、去限制工具都会改内核结构。"
+        }
+      ],
+      "keywords": [
+        "内核",
+        "篡改",
+        "安全",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-wdf-violation",
+      "category": "bsod",
+      "title": "WDF_VIOLATION",
+      "codes": [
+        "0x0000010D",
+        "0x10D",
+        "WDF_VIOLATION",
+        "0X10D"
+      ],
+      "severity": "high",
+      "plain": "某个使用 WDF 框架的驱动违反了自己的规则。",
+      "meaning": "Windows 驱动框架(WDF)会把驱动的错误用法直接报成蓝屏,方便定位。参数一说明违规类型,参数二是出错对象,参数四通常是驱动名。",
+      "causes": [
+        "使用 KMDF/UMDF 的驱动实现有 bug",
+        "驱动版本与系统 WDF 版本不匹配",
+        "设备被异常移除(热插拔时拔得太快)"
+      ],
+      "fixes": [
+        {
+          "title": "读参数四拿到驱动名",
+          "detail": "WDF 违规通常会明确写出是哪个驱动。"
+        },
+        {
+          "title": "更新该驱动",
+          "detail": "去设备厂商官网下对应系统版本的驱动。"
+        },
+        {
+          "title": "规范热插拔操作",
+          "detail": "先在系统里安全删除设备,再物理拔除。"
+        },
+        {
+          "title": "卸载相关设备软件",
+          "detail": "很多外设的配套软件也带 WDF 驱动。"
+        }
+      ],
+      "keywords": [
+        "wdf",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-video-memory-management-internal",
+      "category": "bsod",
+      "title": "VIDEO_MEMORY_MANAGEMENT_INTERNAL",
+      "codes": [
+        "0x0000010E",
+        "0x10E",
+        "VIDEO_MEMORY_MANAGEMENT_INTERNAL",
+        "0X10E"
+      ],
+      "severity": "critical",
+      "plain": "显卡显存管理出了内部错误。",
+      "meaning": "显示子系统的显存分配器遇到了无法恢复的状态。参数一说明子类型,常见于显存不足、驱动 bug,或显卡硬件(显存颗粒)故障。",
+      "causes": [
+        "显卡驱动 bug 或版本不匹配",
+        "显存不足(同时开太多硬件加速程序)",
+        "显卡超频或供电不稳",
+        "显存颗粒硬件故障"
+      ],
+      "fixes": [
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "用 DDU 之类工具彻底卸载,再装官方 WHQL 版。"
+        },
+        {
+          "title": "关掉显卡超频",
+          "detail": "包括厂商自带的超频模式(如 OC 模式)。"
+        },
+        {
+          "title": "减少同时运行的硬件加速程序",
+          "detail": "浏览器硬件加速、视频剪辑、游戏叠加层都会吃显存。"
+        },
+        {
+          "title": "怀疑硬件时做压力测试",
+          "detail": "花屏、显存报错同时出现,基本可以判定显卡硬件问题。"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "显存",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "bsod-video-tdr-failure",
+      "category": "bsod",
+      "title": "VIDEO_TDR_FAILURE",
+      "codes": [
+        "0x00000116",
+        "0x116",
+        "VIDEO_TDR_FAILURE",
+        "0X116"
+      ],
+      "severity": "high",
+      "plain": "显卡驱动卡住了,系统尝试重启它也没成功。",
+      "meaning": "TDR(超时检测与恢复)是系统对显卡的保护机制:显卡 2 秒没响应,就重置驱动。如果重置也失败,就蓝屏。参数一是驱动对象,参数二是驱动在栈上的位置。",
+      "causes": [
+        "显卡驱动 bug 或版本不匹配",
+        "显卡过热或供电不足",
+        "显卡超频过度",
+        "显存或 GPU 硬件老化"
+      ],
+      "fixes": [
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "彻底卸载后装 WHQL 稳定版,不要用最新 beta。"
+        },
+        {
+          "title": "监控显卡温度",
+          "detail": "满载超过 85℃ 就该清理灰尘、换硅脂。"
+        },
+        {
+          "title": "取消所有超频",
+          "detail": "包括显存超频和厂商预设的性能模式。"
+        },
+        {
+          "title": "适当延长 TDR 超时",
+          "detail": "只是缓解不是根治,但能减少误报。",
+          "cmd": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\" /v TdrDelay /t REG_DWORD /d 8 /f"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "tdr",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "bsod-video-tdr-timeout-detected",
+      "category": "bsod",
+      "title": "VIDEO_TDR_TIMEOUT_DETECTED",
+      "codes": [
+        "0x00000117",
+        "0x117",
+        "VIDEO_TDR_TIMEOUT_DETECTED",
+        "0X117"
+      ],
+      "severity": "high",
+      "plain": "显卡在规定时间内没有响应,系统判定它挂了。",
+      "meaning": "和 0x116 相近,这条更强调“超时”本身:显卡没有在 TDR 时限内完成当前工作。常见于显卡驱动死锁、GPU 供电瞬断,或虚拟机里的显卡加速。",
+      "causes": [
+        "显卡驱动死锁",
+        "供电瞬断或电源功率不足",
+        "虚拟机/远程桌面中的显卡加速冲突",
+        "显卡硬件老化"
+      ],
+      "fixes": [
+        {
+          "title": "先关掉硬件加速试",
+          "detail": "浏览器、播放器、办公软件的硬件加速逐个关,看哪个触发。"
+        },
+        {
+          "title": "重装显卡驱动",
+          "detail": "用官方工具干净安装。"
+        },
+        {
+          "title": "检查电源",
+          "detail": "电源老化或功率不足会在高负载瞬间掉压。"
+        },
+        {
+          "title": "虚拟机里改用兼容模式",
+          "detail": "关掉 3D 加速或换用软件渲染。"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "超时",
+        "tdr",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "bsod-video-scheduler-internal-error",
+      "category": "bsod",
+      "title": "VIDEO_SCHEDULER_INTERNAL_ERROR",
+      "codes": [
+        "0x00000119",
+        "0x119",
+        "VIDEO_SCHEDULER_INTERNAL_ERROR",
+        "0X119"
+      ],
+      "severity": "high",
+      "plain": "显卡调度器内部状态异常。",
+      "meaning": "系统负责把绘图任务排队交给 GPU。调度器发现队列或状态不一致,参数一说明具体子类型。多半与驱动、叠加层软件(游戏内覆盖、录屏)相关。",
+      "causes": [
+        "显卡驱动与系统版本不匹配",
+        "游戏叠加层/录屏软件注入显卡管线",
+        "显卡超频"
+      ],
+      "fixes": [
+        {
+          "title": "关掉所有游戏叠加层",
+          "detail": "Discord、Steam、显卡厂商的覆盖层全部关掉再试。"
+        },
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "用官方工具彻底卸载后重装。"
+        },
+        {
+          "title": "取消显卡超频",
+          "detail": "恢复默认频率。"
+        },
+        {
+          "title": "更新游戏和驱动到匹配版本",
+          "detail": "新游戏配旧驱动容易出现这类问题。"
+        }
+      ],
+      "keywords": [
+        "显卡",
+        "调度器",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "bsod-bugcode-ndis-driver",
+      "category": "bsod",
+      "title": "BUGCODE_NDIS_DRIVER",
+      "codes": [
+        "0x0000015E",
+        "0x15E",
+        "BUGCODE_NDIS_DRIVER",
+        "0X15E"
+      ],
+      "severity": "high",
+      "plain": "网络驱动接口层出了问题。",
+      "meaning": "NDIS 是网卡驱动的统一框架。有网络驱动违反规则或处理数据包时崩溃。参数一通常是具体的 NDIS 错误码,能指向是哪个网络组件。",
+      "causes": [
+        "网卡驱动、无线网卡驱动有 bug",
+        "VPN、加速器、虚拟网卡驱动冲突",
+        "第三方防火墙/抓包工具"
+      ],
+      "fixes": [
+        {
+          "title": "更新网卡驱动",
+          "detail": "有线、无线、蓝牙都更新一遍,优先用厂商官网版本。"
+        },
+        {
+          "title": "卸载虚拟网卡类软件",
+          "detail": "VPN、加速器、虚拟机网络组件。"
+        },
+        {
+          "title": "重置网络栈",
+          "detail": "清掉可能损坏的网络配置。",
+          "cmd": "netsh winsock reset"
+        },
+        {
+          "title": "看参数一确认类型",
+          "detail": "不同子码对应不同网络组件,能缩小范围。"
+        }
+      ],
+      "keywords": [
+        "网卡",
+        "ndis",
+        "网络",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-bugcode-usb3-driver",
+      "category": "bsod",
+      "title": "BUGCODE_USB3_DRIVER",
+      "codes": [
+        "0x00000144",
+        "0x144",
+        "BUGCODE_USB3_DRIVER",
+        "0X144"
+      ],
+      "severity": "high",
+      "plain": "USB 3.0 控制器驱动出错了。",
+      "meaning": "USB 3.0 主控驱动在处理设备连接或数据传输时崩溃。参数一说明子类型,参数二、三指向相关的设备对象和驱动。",
+      "causes": [
+        "USB 3.0 控制器驱动版本不匹配",
+        "USB 设备(尤其扩展坞、采集卡)供电或协议异常",
+        "主板芯片组驱动过旧"
+      ],
+      "fixes": [
+        {
+          "title": "更新芯片组与 USB 驱动",
+          "detail": "去主板厂商官网,按型号下对应系统版本。"
+        },
+        {
+          "title": "拔掉可疑 USB 设备",
+          "detail": "扩展坞、hub、采集卡逐个排除。"
+        },
+        {
+          "title": "关掉 USB 选择性暂停",
+          "detail": "电源选项里禁用 USB 选择性暂停,减少热插拔异常。"
+        },
+        {
+          "title": "换接口测试",
+          "detail": "前置面板接口供电常不足,换到主板后置接口。"
+        }
+      ],
+      "keywords": [
+        "usb",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-inaccessible-boot-device",
+      "category": "bsod",
+      "title": "INACCESSIBLE_BOOT_DEVICE",
+      "codes": [
+        "0x0000007B",
+        "0x7B",
+        "INACCESSIBLE_BOOT_DEVICE",
+        "0X7B"
+      ],
+      "severity": "critical",
+      "plain": "系统盘读不出来了,Windows 找不到自己的硬盘。",
+      "meaning": "内核在启动早期要加载存储驱动去访问系统分区,但驱动没能识别出磁盘。参数一、二指向无法访问的设备和驱动对象。这是“开机就蓝屏、进不去桌面”最常见的原因。",
+      "causes": [
+        "BIOS 里 SATA 模式被改(如 AHCI 改成 RAID 或 IDE)",
+        "存储控制器驱动缺失或与系统不匹配",
+        "硬盘掉盘、数据线松动",
+        "系统迁移到新硬盘后引导配置不对"
+      ],
+      "fixes": [
+        {
+          "title": "先确认 BIOS 的 SATA 模式",
+          "detail": "如果之前是 AHCI 被改成 RAID/IDE,改回 AHCI 通常立刻能进系统。"
+        },
+        {
+          "title": "检查硬盘是否被识别",
+          "detail": "进 BIOS 看硬盘型号是否还在列表里。不在就是硬件或线缆问题。"
+        },
+        {
+          "title": "重插数据线和供电线",
+          "detail": "台式机换一根 SATA 线、换接口;笔记本重插 M.2。"
+        },
+        {
+          "title": "用恢复环境修引导",
+          "detail": "进恢复环境的命令提示符,依次修复引导记录。",
+          "cmd": "bootrec /fixmbr & bootrec /fixboot & bootrec /rebuildbcd"
+        },
+        {
+          "title": "临时加载存储驱动",
+          "detail": "如果是新平台装旧系统缺驱动,需要在安装时用“加载驱动程序”手动指定。"
+        }
+      ],
+      "keywords": [
+        "开机蓝屏",
+        "硬盘",
+        "sata",
+        "启动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "启动"
+      ]
+    },
+    {
+      "id": "bsod-system-thread-exception-not-handled",
+      "category": "bsod",
+      "title": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+      "codes": [
+        "0x0000007E",
+        "0x7E",
+        "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+        "0X7E"
+      ],
+      "severity": "critical",
+      "plain": "一个系统线程出了异常,没人处理。",
+      "meaning": "内核线程抛出了异常且没有处理器接手。参数一是异常代码(0x80000003 是断点,0xC0000005 是访问越界),参数二、三给出出错地址,参数四指向相关模块——这是定位驱动最直接的依据。",
+      "causes": [
+        "驱动与系统版本不兼容(装完大更新后常见)",
+        "显卡驱动或安全软件驱动冲突",
+        "内存故障",
+        "系统文件损坏"
+      ],
+      "fixes": [
+        {
+          "title": "看参数四指向的模块",
+          "detail": "把 .dmp 拖进本软件,它会标出涉及的 .sys 文件。"
+        },
+        {
+          "title": "卸载最近安装的驱动或软件",
+          "detail": "按安装时间倒序,一次卸一个。"
+        },
+        {
+          "title": "进安全模式验证",
+          "detail": "安全模式下不蓝屏,基本可确定是第三方驱动或软件。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的内核与驱动文件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "异常",
+        "驱动",
+        "启动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-unexpected-kernel-mode-trap",
+      "category": "bsod",
+      "title": "UNEXPECTED_KERNEL_MODE_TRAP",
+      "codes": [
+        "0x0000007F",
+        "0x7F",
+        "UNEXPECTED_KERNEL_MODE_TRAP",
+        "0X7F"
+      ],
+      "severity": "critical",
+      "plain": "处理器触发了一个内核没法处理的陷阱。",
+      "meaning": "CPU 遇到无法继续的异常(如除零、双重错误、栈溢出到非法地址)。参数一是陷阱类型,参数二、三是出错时的栈状态。双重错误(0x8)通常意味着栈或内存严重损坏。",
+      "causes": [
+        "内存条故障或超频不稳(最常见)",
+        "CPU 过热或供电不稳",
+        "驱动在栈上写越界",
+        "主板或 CPU 硬件故障"
+      ],
+      "fixes": [
+        {
+          "title": "先关掉所有超频",
+          "detail": "CPU、内存、显卡全部恢复默认,包括 XMP。"
+        },
+        {
+          "title": "跑内存诊断",
+          "detail": "两轮全过才算通过。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "检查 CPU 温度与散热",
+          "detail": "过热会触发硬件级异常,先看温度是否异常高。"
+        },
+        {
+          "title": "更新 BIOS",
+          "detail": "部分平台的微码更新能修复这类陷阱。"
+        }
+      ],
+      "keywords": [
+        "cpu",
+        "内存",
+        "陷阱",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-kernel-mode-exception-not-handled",
+      "category": "bsod",
+      "title": "KERNEL_MODE_EXCEPTION_NOT_HANDLED",
+      "codes": [
+        "0x0000008E",
+        "0x8E",
+        "KERNEL_MODE_EXCEPTION_NOT_HANDLED",
+        "0X8E"
+      ],
+      "severity": "critical",
+      "plain": "内核里出了异常但没人处理(老系统上常见)。",
+      "meaning": "和 0x1E 是同类问题在不同系统版本上的表现。参数一是异常代码,参数二、三是出错地址,参数四指向相关模块。在 Windows 7 时代这条代码非常多,现在已被 0x1E/0x3B 取代。",
+      "causes": [
+        "驱动与系统不兼容",
+        "内存故障",
+        "系统文件损坏",
+        "安全软件冲突"
+      ],
+      "fixes": [
+        {
+          "title": "看参数四的模块",
+          "detail": "转储里能读出具体驱动名。"
+        },
+        {
+          "title": "更新或卸载该驱动",
+          "detail": "按厂商官网版本重装,不要用第三方驱动包。"
+        },
+        {
+          "title": "跑内存检测",
+          "detail": "排除硬件因素。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的系统组件。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "异常",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-process1-initialization-failed",
+      "category": "bsod",
+      "title": "PROCESS1_INITIALIZATION_FAILED",
+      "codes": [
+        "0x0000006B",
+        "0x6B",
+        "PROCESS1_INITIALIZATION_FAILED",
+        "0X6B"
+      ],
+      "severity": "critical",
+      "plain": "系统启动时第一个进程就创建失败了。",
+      "meaning": "Windows 启动时会创建初始进程。如果它失败,系统连最基本的运行环境都没建立起来。参数一说明失败阶段,常见于系统文件损坏或引导配置异常。",
+      "causes": [
+        "系统文件损坏(常发生在异常断电后)",
+        "引导配置(BCD)损坏",
+        "磁盘出现坏道",
+        "注册表配置单元无法读取"
+      ],
+      "fixes": [
+        {
+          "title": "进恢复环境修引导",
+          "detail": "启动修复能自动处理大部分情况。先试“启动修复”,再试手动修复。",
+          "cmd": "bootrec /rebuildbcd"
+        },
+        {
+          "title": "检查磁盘",
+          "detail": "坏道会导致系统文件读不出来。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "在恢复环境里对系统盘执行修复。",
+          "cmd": "sfc /scannow /offbootdir=C:\\ /offwindir=C:\\Windows"
+        },
+        {
+          "title": "用系统还原点回滚",
+          "detail": "恢复到出问题之前的时间点,比修复更快。"
+        }
+      ],
+      "keywords": [
+        "启动失败",
+        "系统文件",
+        "引导",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "启动"
+      ]
+    },
+    {
+      "id": "bsod-session3-initialization-failed",
+      "category": "bsod",
+      "title": "SESSION3_INITIALIZATION_FAILED",
+      "codes": [
+        "0x0000006F",
+        "0x6F",
+        "SESSION3_INITIALIZATION_FAILED",
+        "0X6F"
+      ],
+      "severity": "critical",
+      "plain": "系统启动到第三个会话时初始化失败。",
+      "meaning": "Windows 启动过程中会创建多个会话。会话 3 初始化失败通常与图形子系统、或该阶段必须加载的驱动相关。参数一说明具体失败点。",
+      "causes": [
+        "显卡驱动或显示相关组件损坏",
+        "系统文件损坏",
+        "第三方启动项拦截了会话创建"
+      ],
+      "fixes": [
+        {
+          "title": "进安全模式排查",
+          "detail": "安全模式跳过大部分第三方驱动,能进就说明是驱动问题。"
+        },
+        {
+          "title": "更新或卸载显卡驱动",
+          "detail": "这个阶段最常涉及显示组件。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的系统组件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "检查启动项",
+          "detail": "禁用非微软启动项后重启观察。",
+          "cmd": "msconfig"
+        }
+      ],
+      "keywords": [
+        "启动失败",
+        "显卡",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "启动"
+      ]
+    },
+    {
+      "id": "bsod-session5-initialization-failed",
+      "category": "bsod",
+      "title": "SESSION5_INITIALIZATION_FAILED",
+      "codes": [
+        "0x00000071",
+        "0x71",
+        "SESSION5_INITIALIZATION_FAILED",
+        "0X71"
+      ],
+      "severity": "critical",
+      "plain": "系统启动到第五个会话时初始化失败。",
+      "meaning": "会话 5 与用户登录环境相关。这个阶段失败通常是用户配置文件、或登录相关组件损坏。参数一说明失败原因。",
+      "causes": [
+        "用户配置文件损坏",
+        "系统文件损坏",
+        "第三方登录/安全插件拦截"
+      ],
+      "fixes": [
+        {
+          "title": "用另一个账户登录试",
+          "detail": "能进就说明是原用户的配置文件坏了。"
+        },
+        {
+          "title": "重建用户配置文件",
+          "detail": "新建账户,把数据迁过去,比修损坏的配置文件可靠。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复系统组件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "检查 User Profile Service 事件",
+          "detail": "事件日志里 1500/1508 会写明具体原因。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Microsoft-Windows-User Profile Service'} -MaxEvents 10"
+        }
+      ],
+      "keywords": [
+        "启动失败",
+        "用户配置",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "启动"
+      ]
+    },
+    {
+      "id": "bsod-config-list-failed",
+      "category": "bsod",
+      "title": "CONFIG_LIST_FAILED",
+      "codes": [
+        "0x00000073",
+        "0x73",
+        "CONFIG_LIST_FAILED",
+        "0X73"
+      ],
+      "severity": "critical",
+      "plain": "注册表里的某个配置单元读不出来。",
+      "meaning": "系统需要读取注册表配置单元(如 SOFTWARE、SYSTEM)来初始化,但其中一个无法访问或已损坏。参数三通常指向出问题的配置单元名字,这对定位很关键。",
+      "causes": [
+        "注册表配置单元文件损坏",
+        "磁盘坏道导致文件读不全",
+        "异常断电写坏了注册表",
+        "系统盘空间耗尽"
+      ],
+      "fixes": [
+        {
+          "title": "读参数三确认是哪个单元",
+          "detail": "转储里能看到具体名字,如 SOFTWARE 或 SYSTEM。"
+        },
+        {
+          "title": "用系统还原点恢复",
+          "detail": "这是最省事且成功率高的办法。"
+        },
+        {
+          "title": "检查磁盘",
+          "detail": "坏道会让注册表反复读失败。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "从备份恢复注册表",
+          "detail": "如果开了注册表备份或系统还原,优先用备份。"
+        }
+      ],
+      "keywords": [
+        "注册表",
+        "配置",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-bad-system-config-info",
+      "category": "bsod",
+      "title": "BAD_SYSTEM_CONFIG_INFO",
+      "codes": [
+        "0x00000074",
+        "0x74",
+        "BAD_SYSTEM_CONFIG_INFO",
+        "0X74"
+      ],
+      "severity": "critical",
+      "plain": "系统配置信息(注册表)坏掉了。",
+      "meaning": "内核读取系统配置时发现关键项缺失或类型错误。参数二指向出问题的配置项。常见的诱因是注册表被“优化”工具改坏,或异常断电。",
+      "causes": [
+        "注册表被优化/清理工具改坏",
+        "异常断电写坏配置",
+        "内存故障导致写入错误",
+        "系统盘出现坏道"
+      ],
+      "fixes": [
+        {
+          "title": "用系统还原回滚",
+          "detail": "恢复到出问题之前,成功率最高。"
+        },
+        {
+          "title": "恢复注册表备份",
+          "detail": "Windows 会在 C:\\Windows\\System32\\config\\RegBack 保留备份(部分版本已禁用)。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的系统组件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "避免再用来路不明的优化工具",
+          "detail": "这是这条蓝屏最常见的来源。"
+        }
+      ],
+      "keywords": [
+        "注册表",
+        "配置",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-cannot-write-configuration",
+      "category": "bsod",
+      "title": "CANNOT_WRITE_CONFIGURATION",
+      "codes": [
+        "0x00000075",
+        "0x75",
+        "CANNOT_WRITE_CONFIGURATION",
+        "0X75"
+      ],
+      "severity": "critical",
+      "plain": "系统想把配置写回磁盘,但写不进去。",
+      "meaning": "注册表配置单元需要写回磁盘时失败。参数一是出问题的配置单元,参数二是错误码。这通常说明磁盘不可写:空间满、只读、或硬件故障。",
+      "causes": [
+        "系统盘空间耗尽",
+        "磁盘被设为只读或写保护",
+        "硬盘出现故障,无法写入",
+        "磁盘控制器驱动异常"
+      ],
+      "fixes": [
+        {
+          "title": "先看磁盘剩余空间",
+          "detail": "空间不足时注册表写不进去,清出至少 15% 空闲。",
+          "cmd": "cleanmgr"
+        },
+        {
+          "title": "检查磁盘错误",
+          "detail": "坏道会导致写入失败。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "确认磁盘没被写保护",
+          "detail": "笔记本的硬盘保护开关、或组策略里的写保护设置。"
+        },
+        {
+          "title": "看参数二的错误码",
+          "detail": "0xC0000185 是 I/O 错误,偏硬件;0xC000007F 是磁盘满,偏空间。"
+        }
+      ],
+      "keywords": [
+        "磁盘",
+        "配置",
+        "写保护",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬盘"
+      ]
+    },
+    {
+      "id": "bsod-process-has-locked-pages",
+      "category": "bsod",
+      "title": "PROCESS_HAS_LOCKED_PAGES",
+      "codes": [
+        "0x00000076",
+        "0x76",
+        "PROCESS_HAS_LOCKED_PAGES",
+        "0X76"
+      ],
+      "severity": "high",
+      "plain": "某个程序退出时还有内存页被锁定着。",
+      "meaning": "程序退出前应该释放所有锁定的内存页。有进程没做这件事,导致系统无法回收,最终停机。参数一是出错的进程,参数二是被锁定的页数,参数三、四是物理地址。",
+      "causes": [
+        "驱动代表某个进程锁定了内存却没解锁",
+        "显卡驱动的 DMA 缓冲区管理有 bug",
+        "老式扫描仪/打印机驱动"
+      ],
+      "fixes": [
+        {
+          "title": "先看参数一是哪个进程",
+          "detail": "转储里能读出进程名,能大幅缩小范围。"
+        },
+        {
+          "title": "更新该程序或驱动",
+          "detail": "尤其扫描仪、打印机、采集卡这类带 DMA 的设备。"
+        },
+        {
+          "title": "卸载不再使用的老设备软件",
+          "detail": "老驱动是这条代码的高发源。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统组件损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "锁定内存",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-mismatched-hal",
+      "category": "bsod",
+      "title": "MISMATCHED_HAL",
+      "codes": [
+        "0x00000079",
+        "0x79",
+        "MISMATCHED_HAL",
+        "0X79"
+      ],
+      "severity": "critical",
+      "plain": "系统加载了不匹配的硬件抽象层。",
+      "meaning": "HAL 是内核和主板硬件之间的适配层,必须与当前机器(单核/多核、ACPI 版本)匹配。加载了错误的 HAL 说明系统镜像来自另一台机器,或被手工替换过。",
+      "causes": [
+        "系统是从其他机器克隆/ghost 过来的",
+        "手工替换了 hal.dll 等文件",
+        "多处理器与单处理器 HAL 混用",
+        "引导配置指向了错误的系统分区"
+      ],
+      "fixes": [
+        {
+          "title": "确认系统是怎么装的",
+          "detail": "GHOST 镜像跨机器恢复是这条蓝屏的主因,建议重装或做通用化处理。"
+        },
+        {
+          "title": "检查引导配置",
+          "detail": "看是否指向了错误的 Windows 目录。",
+          "cmd": "bcdedit /enum all"
+        },
+        {
+          "title": "用安装介质修复",
+          "detail": "用同版本安装盘启动,选“修复计算机”。"
+        },
+        {
+          "title": "必要时重装系统",
+          "detail": "HAL 不匹配很难在系统内修好,重装往往更快。"
+        }
+      ],
+      "keywords": [
+        "hal",
+        "系统镜像",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-kernel-stack-locked-at-exit",
+      "category": "bsod",
+      "title": "KERNEL_STACK_LOCKED_AT_EXIT",
+      "codes": [
+        "0x00000094",
+        "0x94",
+        "KERNEL_STACK_LOCKED_AT_EXIT",
+        "0X94"
+      ],
+      "severity": "high",
+      "plain": "线程退出时它的内核栈还被锁着。",
+      "meaning": "线程结束前应释放对内核栈的锁定。有代码没释放,系统在回收时发现异常。参数一是该线程的栈地址。这几乎总是驱动的问题。",
+      "causes": [
+        "驱动在该线程退出路径上漏了解锁",
+        "驱动在 DPC 里操作了线程栈",
+        "老驱动与新系统线程管理不兼容"
+      ],
+      "fixes": [
+        {
+          "title": "用验证器定位",
+          "detail": "开启后违规驱动会被立刻点名。",
+          "cmd": "verifier /standard /all"
+        },
+        {
+          "title": "更新可疑驱动",
+          "detail": "参数指向的模块就是元凶。"
+        },
+        {
+          "title": "卸载近期安装的内核软件",
+          "detail": "按时间倒序排查。"
+        },
+        {
+          "title": "排查完关闭验证器",
+          "detail": "避免长期性能损失。",
+          "cmd": "verifier /reset"
+        }
+      ],
+      "keywords": [
+        "线程",
+        "内核栈",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-session-has-valid-pool-on-exit",
+      "category": "bsod",
+      "title": "SESSION_HAS_VALID_POOL_ON_EXIT",
+      "codes": [
+        "0x000000AB",
+        "0xAB",
+        "SESSION_HAS_VALID_POOL_ON_EXIT",
+        "0XAB"
+      ],
+      "severity": "high",
+      "plain": "会话结束时还有内存没被释放。",
+      "meaning": "用户会话注销时,系统要求该会话占用的内核内存全部归还。检测到还有残留,说明有驱动在该会话里分配了内存却没在退出时释放。参数一是会话 ID。",
+      "causes": [
+        "打印驱动、显卡驱动在会话退出时漏释放",
+        "远程桌面会话反复登录注销",
+        "驱动对会话生命周期管理有误"
+      ],
+      "fixes": [
+        {
+          "title": "读参数一确认会话类型",
+          "detail": "会话 0 是系统会话,大于 0 是用户会话。"
+        },
+        {
+          "title": "更新打印/显卡驱动",
+          "detail": "这两类在会话退出时最容易漏释放。"
+        },
+        {
+          "title": "避免频繁快速注销登录",
+          "detail": "给驱动留出清理时间。"
+        },
+        {
+          "title": "用验证器确认",
+          "detail": "开启后能抓到具体驱动。",
+          "cmd": "verifier /standard /all"
+        }
+      ],
+      "keywords": [
+        "会话",
+        "内存泄漏",
+        "驱动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-data-bus-error",
+      "category": "bsod",
+      "title": "DATA_BUS_ERROR",
+      "codes": [
+        "0x0000002E",
+        "0x2E",
+        "DATA_BUS_ERROR",
+        "0X2E"
+      ],
+      "severity": "critical",
+      "plain": "内存总线上出现了数据错误,基本是硬件问题。",
+      "meaning": "内核检测到内存总线上的奇偶校验错误或 ECC 错误。参数一是出错地址,参数二是内存类型。这条代码几乎不受软件影响,指向内存条、主板或插槽。",
+      "causes": [
+        "内存条故障或接触不良",
+        "内存插槽脏污、氧化",
+        "主板内存控制器故障",
+        "内存条规格不兼容(混插不同频率/电压)"
+      ],
+      "fixes": [
+        {
+          "title": "断电重插内存",
+          "detail": "拔下内存条,用橡皮擦金手指,换插槽再试。"
+        },
+        {
+          "title": "只留一条内存验证",
+          "detail": "逐条轮换,定位坏的那条。"
+        },
+        {
+          "title": "恢复默认内存频率",
+          "detail": "关掉 XMP/EXPO,避免超频导致总线错误。"
+        },
+        {
+          "title": "跑内存诊断确认",
+          "detail": "报错即硬件问题,考虑更换内存。",
+          "cmd": "mdsched.exe"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "总线",
+        "硬件",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-machine-check-exception",
+      "category": "bsod",
+      "title": "MACHINE_CHECK_EXCEPTION",
+      "codes": [
+        "0x0000009C",
+        "0x9C",
+        "MACHINE_CHECK_EXCEPTION",
+        "0X9C"
+      ],
+      "severity": "critical",
+      "plain": "CPU 自己报告了硬件级错误。",
+      "meaning": "处理器检测到不可恢复的硬件异常(缓存错误、总线错误、电压异常)。参数一是 CPU 状态,参数二是机器检查类型。这是纯硬件信号,软件层面无法修复。",
+      "causes": [
+        "CPU 过热或散热器失效",
+        "CPU 超频或电压设置不当",
+        "电源供电不稳",
+        "主板或 CPU 本身故障"
+      ],
+      "fixes": [
+        {
+          "title": "先恢复 BIOS 默认",
+          "detail": "取消一切超频和降压设置,包括 XMP。"
+        },
+        {
+          "title": "检查散热",
+          "detail": "清理灰尘、重涂硅脂,确认风扇正常转动。"
+        },
+        {
+          "title": "看温度是否异常",
+          "detail": "满载温度长期超过 95℃ 就该处理散热。"
+        },
+        {
+          "title": "换电源测试",
+          "detail": "电源老化是这条代码的常见隐性原因。"
+        }
+      ],
+      "keywords": [
+        "cpu",
+        "硬件",
+        "过热",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-nmi-hardware-failure",
+      "category": "bsod",
+      "title": "NMI_HARDWARE_FAILURE",
+      "codes": [
+        "0x00000080",
+        "0x80",
+        "NMI_HARDWARE_FAILURE",
+        "0X80"
+      ],
+      "severity": "critical",
+      "plain": "硬件发出了不可屏蔽中断,通常是严重故障。",
+      "meaning": "不可屏蔽中断(NMI)一般由硬件错误触发,比如内存校验失败、PCIe 设备异常。参数一是 NMI 类型。这类蓝屏几乎都指向硬件。",
+      "causes": [
+        "内存条故障",
+        "PCIe 设备或插槽故障",
+        "主板供电或芯片组异常",
+        "CPU 过热"
+      ],
+      "fixes": [
+        {
+          "title": "拔掉非必要扩展卡",
+          "detail": "显卡、采集卡、网卡逐个排除。"
+        },
+        {
+          "title": "跑内存诊断",
+          "detail": "优先排除内存。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "检查温度与供电",
+          "detail": "过热或供电不稳都会触发 NMI。"
+        },
+        {
+          "title": "最小化配置测试",
+          "detail": "只留 CPU、一条内存、核显开机,逐步加回设备。"
+        }
+      ],
+      "keywords": [
+        "硬件",
+        "nmi",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-whea-uncorrectable-error",
+      "category": "bsod",
+      "title": "WHEA_UNCORRECTABLE_ERROR",
+      "codes": [
+        "0x00000124",
+        "0x124",
+        "WHEA_UNCORRECTABLE_ERROR",
+        "0X124"
+      ],
+      "severity": "critical",
+      "plain": "CPU 或内存报了无法纠正的硬件错误。",
+      "meaning": "WHEA 是 Windows 的硬件错误架构。出现这条说明硬件检测到了无法自动纠正的错误——可能来自 CPU 缓存、内存、PCIe 总线或电源。参数一说明错误来源,这是判断方向的关键。",
+      "causes": [
+        "CPU 超频、降压过度或散热不足",
+        "内存条故障或超频不稳",
+        "电源供电不稳(尤其高负载时)",
+        "PCIe 设备或主板故障"
+      ],
+      "fixes": [
+        {
+          "title": "先恢复 BIOS 全默认",
+          "detail": "取消超频、降压、XMP,这是第一步也是最有效的一步。"
+        },
+        {
+          "title": "查 WHEA 事件日志细节",
+          "detail": "事件 17/18/19 会写明是哪个硬件组件报的错。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'} -MaxEvents 10"
+        },
+        {
+          "title": "跑内存与 CPU 压力测试",
+          "detail": "分别定位是内存还是 CPU 不稳。"
+        },
+        {
+          "title": "换电源测试",
+          "detail": "高负载掉压是这条代码的常见隐性原因。"
+        }
+      ],
+      "keywords": [
+        "硬件",
+        "whea",
+        "cpu",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-faulty-hardware-corrupted-page",
+      "category": "bsod",
+      "title": "FAULTY_HARDWARE_CORRUPTED_PAGE",
+      "codes": [
+        "0x0000012B",
+        "0x12B",
+        "FAULTY_HARDWARE_CORRUPTED_PAGE",
+        "0X12B"
+      ],
+      "severity": "critical",
+      "plain": "内存里出现了单个比特翻转,是典型的内存故障。",
+      "meaning": "系统在单个内存页上检测到一位数据翻转,ECC 或校验机制确认这是硬件错误而非软件 bug。参数一说明了具体的错误类型。这条代码对硬件的指向性非常强。",
+      "causes": [
+        "内存条颗粒故障",
+        "内存超频不稳",
+        "内存插槽接触不良",
+        "主板内存供电异常"
+      ],
+      "fixes": [
+        {
+          "title": "立即跑内存诊断",
+          "detail": "报错就是硬件问题,没有软件解法。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "关掉 XMP 再观察",
+          "detail": "超频导致单比特翻转很常见。"
+        },
+        {
+          "title": "重插并清洁内存",
+          "detail": "换插槽,用橡皮擦金手指。"
+        },
+        {
+          "title": "更换内存条",
+          "detail": "反复出现且内存诊断报错,直接换条。"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "硬件",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬件"
+      ]
+    },
+    {
+      "id": "bsod-dpc-watchdog-violation",
+      "category": "bsod",
+      "title": "DPC_WATCHDOG_VIOLATION",
+      "codes": [
+        "0x00000133",
+        "0x133",
+        "DPC_WATCHDOG_VIOLATION",
+        "0X133"
+      ],
+      "severity": "high",
+      "plain": "某个驱动占用 CPU 太久,看门狗超时了。",
+      "meaning": "延迟过程调用(DPC)必须在限定时间内完成。有驱动的 DPC 执行过久或死循环,看门狗检测到超时。参数一为 0 表示单个 DPC 超时,为 1 表示系统整体 DPC 时间超标。",
+      "causes": [
+        "SSD 固件问题(这条代码在 NVMe 固态上非常常见)",
+        "SATA/AHCI 控制器驱动过旧",
+        "显卡驱动或网卡驱动 DPC 过久",
+        "虚拟化/沙盘类软件"
+      ],
+      "fixes": [
+        {
+          "title": "先更新 SSD 固件",
+          "detail": "这是 DPC_WATCHDOG 最常见的解法,去固态厂商官网查型号对应固件。"
+        },
+        {
+          "title": "更新存储控制器驱动",
+          "detail": "主板芯片组驱动一起更新。"
+        },
+        {
+          "title": "换一根 SATA 线或换 M.2 插槽",
+          "detail": "链路错误会让 DPC 反复重试导致超时。"
+        },
+        {
+          "title": "更新显卡与网卡驱动",
+          "detail": "这两个也是 DPC 超时的常见来源。"
+        }
+      ],
+      "keywords": [
+        "dpc",
+        "ssd",
+        "固态",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "硬盘"
+      ]
+    },
+    {
+      "id": "bsod-unexpected-store-exception",
+      "category": "bsod",
+      "title": "UNEXPECTED_STORE_EXCEPTION",
+      "codes": [
+        "0x00000154",
+        "0x154",
+        "UNEXPECTED_STORE_EXCEPTION",
+        "0X154"
+      ],
+      "severity": "critical",
+      "plain": "系统读取存储数据时,内存里的缓存对不上。",
+      "meaning": "存储栈里的一个内存对象已经失效,却仍被引用。参数一指向那个失效对象,参数二是它的状态。常见于内存压缩、以及存储驱动异常。",
+      "causes": [
+        "内存条故障(这条代码与内存问题高度相关)",
+        "存储驱动或文件系统过滤驱动异常",
+        "系统盘出现坏道",
+        "内存压缩功能与驱动冲突"
+      ],
+      "fixes": [
+        {
+          "title": "跑内存诊断",
+          "detail": "这条代码首先要排除内存。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "检查磁盘健康",
+          "detail": "同时排除存储层问题。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "更新存储与过滤驱动",
+          "detail": "杀软的文件过滤驱动也在此列。"
+        },
+        {
+          "title": "关闭内存压缩观察",
+          "detail": "内存压缩相关 bug 会造成这类异常。",
+          "cmd": "Disable-MMAgent -mc"
+        }
+      ],
+      "keywords": [
+        "内存",
+        "存储",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-critical-process-died",
+      "category": "bsod",
+      "title": "CRITICAL_PROCESS_DIED",
+      "codes": [
+        "0x000000EF",
+        "0xEF",
+        "CRITICAL_PROCESS_DIED",
+        "0XEF"
+      ],
+      "severity": "critical",
+      "plain": "系统必需的核心进程挂了,系统无法继续。",
+      "meaning": "有些进程是系统运行的前提(如 csrss、smss、wininit、services)。它们之一终止,Windows 只能立即停机。参数一就是这个进程对象。这条代码最常见于系统文件损坏或磁盘问题。",
+      "causes": [
+        "系统文件损坏(常因异常断电或磁盘坏道)",
+        "硬盘出现坏道,关键文件读不出来",
+        "第三方安全软件强行终止了系统进程",
+        "内存故障"
+      ],
+      "fixes": [
+        {
+          "title": "先检查磁盘",
+          "detail": "这条代码与磁盘健康高度相关,优先排查。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏的关键系统文件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "修复组件存储",
+          "detail": "如果 SFC 修不好,用 DISM 从外部源补。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "卸载激进的安全软件",
+          "detail": "有些“优化”“加速”工具会结束系统进程。"
+        }
+      ],
+      "keywords": [
+        "系统进程",
+        "系统文件",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-critical-object-termination",
+      "category": "bsod",
+      "title": "CRITICAL_OBJECT_TERMINATION",
+      "codes": [
+        "0x000000F4",
+        "0xF4",
+        "CRITICAL_OBJECT_TERMINATION",
+        "0XF4"
+      ],
+      "severity": "critical",
+      "plain": "系统关键对象被终止了。",
+      "meaning": "某个对系统运行必不可少的进程或线程被结束(可能是被强制结束,也可能是自己崩了)。参数一是对象类型,参数二是对象地址,参数三、四指向相关的进程和线程。",
+      "causes": [
+        "关键系统进程被强行终止",
+        "磁盘故障导致进程无法读取自身文件",
+        "系统文件损坏",
+        "安全软件误杀系统进程"
+      ],
+      "fixes": [
+        {
+          "title": "查事件日志里的进程终止记录",
+          "detail": "能看到是哪个进程、什么原因被结束。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=6008,41,1001} -MaxEvents 10"
+        },
+        {
+          "title": "检查磁盘",
+          "detail": "磁盘读失败会让关键进程崩溃。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "修复损坏组件。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "卸载会“优化进程”的软件",
+          "detail": "任务管理器强杀系统进程也会触发。"
+        }
+      ],
+      "keywords": [
+        "系统进程",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏"
+      ]
+    },
+    {
+      "id": "bsod-unmountable-boot-volume",
+      "category": "bsod",
+      "title": "UNMOUNTABLE_BOOT_VOLUME",
+      "codes": [
+        "0x000000ED",
+        "0xED",
+        "UNMOUNTABLE_BOOT_VOLUME",
+        "0XED"
+      ],
+      "severity": "critical",
+      "plain": "系统盘无法挂载,Windows 起不来。",
+      "meaning": "内核尝试挂载启动卷时失败,通常因为文件系统损坏或磁盘出现坏道。参数一、二给出失败的状态和卷信息。这是开机蓝屏里最典型的一条。",
+      "causes": [
+        "文件系统损坏(异常断电后最常见)",
+        "硬盘出现坏道",
+        "SATA/NVMe 数据线松动或损坏",
+        "使用了不匹配的存储驱动"
+      ],
+      "fixes": [
+        {
+          "title": "进恢复环境跑磁盘检查",
+          "detail": "这是标准解法,会自动修复文件系统错误。",
+          "cmd": "chkdsk C: /f /r"
+        },
+        {
+          "title": "检查数据线与接口",
+          "detail": "换线换口,笔记本重插固态。"
+        },
+        {
+          "title": "修复引导记录",
+          "detail": "磁盘修好后若仍进不去,修引导。",
+          "cmd": "bootrec /fixmbr & bootrec /fixboot & bootrec /rebuildbcd"
+        },
+        {
+          "title": "备份数据并考虑换盘",
+          "detail": "反复出现说明盘在坏,尽快备份。"
+        }
+      ],
+      "keywords": [
+        "开机蓝屏",
+        "文件系统",
+        "硬盘",
+        "启动",
+        "蓝屏"
+      ],
+      "tags": [
+        "蓝屏",
+        "启动"
+      ]
+    }
+  ]
+}

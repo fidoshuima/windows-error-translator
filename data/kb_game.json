@@ -1,0 +1,2231 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "game-ue-lowlevelfatalerror",
+      "category": "game",
+      "title": "虚幻引擎 LowLevelFatalError 崩溃",
+      "codes": [
+        "LowLevelFatalError",
+        "Unhandled Exception: EXCEPTION_ACCESS_VIOLATION",
+        "Fatal error!",
+        "UE4-",
+        "UE5-",
+        "LowLevelFatalError: [File:",
+        "LogWindows: Error"
+      ],
+      "severity": "high",
+      "plain": "游戏引擎自己崩了，通常不是游戏本体的错。",
+      "meaning": "LowLevelFatalError 是虚幻引擎最底层的断言通道：内存分配、资源加载、线程同步这些底层模块一旦返回失败，就直接把进程打死并弹这个框。它打印的 File 和 Line 指向引擎源码位置，不是你的硬件型号，所以别按行号去找显卡。真正的原因多半在引擎之外的运行环境（驱动、覆盖层、损坏的 pak、超频）。",
+      "causes": [
+        "显卡驱动版本与引擎的 RHI 后端不匹配，或驱动安装被覆盖层污染",
+        "游戏文件被汉化补丁、MOD、破解补丁改动，pak 校验对不上",
+        "显卡/内存超频或 XMP 不稳定，跑大场景时算术出错",
+        "Discord、GeForce Experience、RTSS 等注入式覆盖层与引擎抢 D3D 设备",
+        "系统虚拟内存被关掉或页面文件太小，引擎申请大块内存失败"
+      ],
+      "fixes": [
+        {
+          "title": "先验证游戏文件完整性",
+          "detail": "Steam 右键游戏 → 属性 → 已安装文件 → 验证游戏文件完整性；Epic 点游戏右上角三个点 → 管理 → 验证。这一步零成本，能修掉被补丁改坏的 pak 和资产。"
+        },
+        {
+          "title": "关掉超频与所有覆盖层",
+          "detail": "把 MSI Afterburner / 显卡控制面板的 OC 恢复默认，退出 Discord 叠加、GeForce Experience 游戏内覆盖、RTSS、录屏软件，只留游戏再跑一次。"
+        },
+        {
+          "title": "清掉引擎缓存和本地配置",
+          "detail": "删掉 %LOCALAPPDATA%\\<游戏名>\\Saved 下的 Config、ShaderCache、Crashes 三个目录，让引擎重新生成。改过画质项的配置文件最容易残留非法值。",
+          "cmd": "Remove-Item \"$env:LOCALAPPDATA\\<GameName>\\Saved\" -Recurse -Force"
+        },
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "用 DDU 在安全模式卸载显卡驱动，再装厂商官网的 Game Ready / Adrenalin 版本，不要用系统自动推送的旧驱动。"
+        },
+        {
+          "title": "打开页面文件",
+          "detail": "系统属性 → 高级 → 性能设置 → 高级 → 虚拟内存，设为系统托管。16G 内存跑 3A 时关掉页面文件很容易在加载大关卡时炸引擎。"
+        }
+      ],
+      "keywords": [
+        "LowLevelFatalError",
+        "虚幻引擎崩溃",
+        "UE 崩溃",
+        "引擎致命错误",
+        "Unhandled Exception"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-ue-access-violation-null",
+      "category": "game",
+      "title": "EXCEPTION_ACCESS_VIOLATION reading address 0x00000000",
+      "codes": [
+        "Unhandled Exception: EXCEPTION_ACCESS_VIOLATION reading address 0x00000000",
+        "EXCEPTION_ACCESS_VIOLATION reading address",
+        "Access violation - code c0000005",
+        "0xc0000005",
+        "EXCEPTION_ACCESS_VIOLATION writing address"
+      ],
+      "severity": "critical",
+      "plain": "游戏去读一个空指针，直接摔死。",
+      "meaning": "reading address 0x00000000 是标准的空指针解引用：引擎或某个插件拿到了空对象却照样调它的方法。地址是 0x0 说明对象根本没创建成功，常见于加载失败后没做判空，比如模型/贴图/配置文件缺失、DLSS 或帧生成模块没初始化。若地址是别的奇怪值（如 0x0000000000000018），才是野指针或内存被踩。",
+      "causes": [
+        "游戏资源缺失或损坏，加载返回空对象后代码没判空",
+        "DLSS / FSR / 帧生成 / 光追模块初始化失败，指针为空但渲染管线继续用",
+        "MOD 或插件与当前游戏版本不匹配，虚表已变",
+        "反作弊或注入型软件改写了进程内存",
+        "显卡驱动崩溃后设备丢失，引擎仍持有已释放的 D3D 对象"
+      ],
+      "fixes": [
+        {
+          "title": "先验证完整性再关掉画质增强",
+          "detail": "验证游戏文件，然后在设置里把 DLSS/FSR、帧生成、光追全部关闭，用纯原生渲染启动一次，确认是不是增强模块的问题。"
+        },
+        {
+          "title": "禁用全部 MOD 与插件",
+          "detail": "把 MOD 目录整体改名（如 mods → mods_off）再启动；UE 游戏的插件在 <游戏>/Binaries/Win64 或 Content/Paks/~mods 下。"
+        },
+        {
+          "title": "查崩溃日志定位模块",
+          "detail": "打开 %LOCALAPPDATA%\\<游戏名>\\Saved\\Crashes 下最新目录里的 .log，搜 CallStack，看崩在哪个 dll，据此判断是驱动、覆盖层还是游戏本体。"
+        },
+        {
+          "title": "修复运行库与 DirectX",
+          "detail": "补齐 VC++ 运行库和 DirectX 运行时，缺 DLL 时引擎会在初始化阶段就返回空对象。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "回退或重装显卡驱动",
+          "detail": "换成上一个稳定版驱动试；新版驱动引入的空指针解引用在 UE 游戏里非常常见，回退一天就能验证。"
+        }
+      ],
+      "keywords": [
+        "0x00000000",
+        "空指针",
+        "EXCEPTION_ACCESS_VIOLATION",
+        "0xc0000005",
+        "读取地址"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-ue-fatal-error",
+      "category": "game",
+      "title": "Fatal error! 引擎致命错误弹框",
+      "codes": [
+        "Fatal error!",
+        "Fatal error: [File:",
+        "Fatal error! Address = 0x",
+        "Fatal error: [File:D:/build",
+        "Critical error"
+      ],
+      "severity": "high",
+      "plain": "引擎碰到没法继续的错误，主动弹框退出。",
+      "meaning": "Fatal error 是引擎明确的“我不干了”分支：它比 LowLevelFatalError 更靠上层，通常由 FatalError() 或 checkf 触发，后面紧跟 [File:...] [Line:...] 和一段描述（如 Failed to open descriptor file、Unable to load module）。这些文字才是真线索，地址只是附带。",
+      "causes": [
+        "启动参数或配置文件损坏，引擎读不到必要的 descriptor / ini",
+        "游戏安装在中文或含特殊字符的路径，引擎按 ANSI 打开文件失败",
+        "EasyAntiCheat 等外部模块加载失败，引擎判定环境非法",
+        "缺失的 pak 分卷或磁盘坏道导致读取中断",
+        "权限不足，引擎无法写入 Saved 目录"
+      ],
+      "fixes": [
+        {
+          "title": "抄下弹框里 [File:] 后面的那句描述",
+          "detail": "真正有用的是 Fatal error 冒号后的英文短句，比如 Failed to open descriptor file ../../../XXX/XXX.uproject，把它当关键词搜能直接命中同类问题。"
+        },
+        {
+          "title": "把游戏挪到纯英文短路径",
+          "detail": "移到如 D:\\Games\\<游戏名> 这种全 ASCII、无空格过多的路径，再重新指定库文件夹，避免重下。"
+        },
+        {
+          "title": "给游戏目录写权限",
+          "detail": "右键游戏根目录 → 属性 → 安全，确认当前用户有完全控制；或对整个 Games 目录授予修改权限。"
+        },
+        {
+          "title": "验证完整性并检查磁盘",
+          "detail": "验证文件后跑一次系统文件与磁盘检查，排除读取失败。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "Fatal error",
+        "致命错误",
+        "引擎弹框",
+        "descriptor file",
+        "启动失败"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-ue4-shipping-crash",
+      "category": "game",
+      "title": "UE4-xxx-Win64-Shipping.exe 崩溃",
+      "codes": [
+        "UE4-",
+        "Win64-Shipping.exe",
+        "UE4Game-Win64-Shipping.exe",
+        "Crash in runnable thread",
+        "Unreal Engine 4 crash",
+        "GameThread"
+      ],
+      "severity": "high",
+      "plain": "虚幻4打包的游戏主程序崩了，日志里能看到线程名。",
+      "meaning": "UE4-<项目名>-Win64-Shipping.exe 是 UE4 游戏的发行版可执行文件，崩溃日志会写 Crash in runnable thread <线程名>。GameThread 崩多半是游戏逻辑/资源，RHIThread 或 RenderThread 崩多半是驱动和显存，Worker 线程崩常与音频或异步加载有关。线程名比错误码更能缩小范围。",
+      "causes": [
+        "显存不足（8G 以下显卡开高材质 + 光追）触发资源分配失败",
+        "显卡驱动在 RenderThread 上超时或复位",
+        "音频设备切换（蓝牙耳机、HDMI 输出）导致音频线程崩",
+        "汉化/破解补丁替换了 Shipping.exe，与 pak 版本不符",
+        "内存条不稳定，长时间运行后 GameThread 读到脏数据"
+      ],
+      "fixes": [
+        {
+          "title": "按线程名判断方向",
+          "detail": "日志里 Crash in runnable thread 后面是 RenderThread/RHIThread 就查显卡与显存，是 GameThread 就查 MOD 与存档，是 Audio 相关就换回板载声卡输出再试。"
+        },
+        {
+          "title": "降低显存压力",
+          "detail": "材质、阴影、纹理流送池调低一档，关光追和帧生成，分辨率降到 1080p 验证是否还崩。"
+        },
+        {
+          "title": "确认 exe 没被替换",
+          "detail": "对比游戏目录里 UE4-*-Shipping.exe 的修改日期与大小，被补丁改过就验证完整性还原，别用替换型汉化。"
+        },
+        {
+          "title": "跑一次内存检测",
+          "detail": "用 Windows 内存诊断或 MemTest86 跑一轮；XMP 开太高导致游戏跑一会儿就崩是很常见的隐形原因。"
+        }
+      ],
+      "keywords": [
+        "UE4",
+        "Shipping.exe",
+        "虚幻4崩溃",
+        "GameThread",
+        "RenderThread"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-ue5-shipping-crash",
+      "category": "game",
+      "title": "UE5 游戏崩溃与 CrashContext",
+      "codes": [
+        "UE5-",
+        "Win64-Shipping.exe (UE5)",
+        "Unreal Engine 5 crash",
+        "CrashContext.runtime-xml",
+        "Nanite",
+        "Lumen",
+        "UE5-<Project>-Win64-Shipping.exe"
+      ],
+      "severity": "high",
+      "plain": "虚幻5游戏崩了，多半卡在Nanite或Lumen上。",
+      "meaning": "UE5 把崩溃现场写进 Saved/Crashes/<时间戳>/CrashContext.runtime-xml，里面有调用栈、GPU 信息和引擎版本，比弹框详细得多。UE5 新增的 Nanite 虚拟几何和 Lumen 全局光照对显存和驱动要求高，且大量使用 compute shader，驱动稍有 bug 就会在 RHI 层炸。",
+      "causes": [
+        "显卡不支持或驱动过旧，跑不了 Nanite/Lumen 的 compute 路径",
+        "显存不足，虚拟阴影贴图和 Lumen 场景缓存把显存吃满",
+        "DX12 后端与老驱动兼容差，切 DX11 反而稳定",
+        "Windows 版本过旧，缺少新版 DX12 Agility SDK 所需组件",
+        "超分辨率插件（DLSS3/FSR3）与引擎版本不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "先切 DX11 或关 Lumen 验证",
+          "detail": "启动参数加 -dx11，或在设置里把全局光照改为 Screen Space、关掉 Nanite 阴影，能进游戏就说明是 DX12 路径问题。"
+        },
+        {
+          "title": "读 CrashContext.runtime-xml",
+          "detail": "打开 %LOCALAPPDATA%\\<游戏名>\\Saved\\Crashes 下最新时间戳目录里的 CrashContext.runtime-xml，搜 ErrorMessage 与 CallStack，拿到真正崩掉的模块名。"
+        },
+        {
+          "title": "更新显卡驱动与系统补丁",
+          "detail": "装最新 Game Ready / Adrenalin 驱动，并把 Windows 更到较新版本，UE5 依赖新版 DX12 组件。"
+        },
+        {
+          "title": "降显存占用",
+          "detail": "纹理质量、虚拟阴影贴图分辨率、Lumen 质量各降一档；8G 显存建议直接开中低预设。"
+        }
+      ],
+      "keywords": [
+        "UE5",
+        "Nanite",
+        "Lumen",
+        "虚幻5",
+        "CrashContext"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-ue-assertion-failed",
+      "category": "game",
+      "title": "Assertion failed 断言失败",
+      "codes": [
+        "Assertion failed",
+        "Assertion failed:",
+        "check() failed",
+        "Assertion failed: IsValid()",
+        "Assertion failed: Index >= 0",
+        "verify() failed"
+      ],
+      "severity": "high",
+      "plain": "程序自己定的规矩被违反了，于是主动停机。",
+      "meaning": "断言是开发期写的“这里必须成立”的检查，比如 Assertion failed: IsValid() 表示对象指针本该有效却是空。发行版游戏里断言通常被裁掉，还能看到说明用的是 Debug/开发构建，或者崩溃上报保留了断言文本。断言内容本身就是定位点：括号里的表达式告诉你哪个不变量被破坏了。",
+      "causes": [
+        "游戏是开发/测试构建，保留了断言检查",
+        "存档或配置文件里的数值非法（负数索引、超范围 ID）",
+        "MOD 注入了不符合引擎约定的数据",
+        "资源加载顺序被打乱（异步加载没等完成就用）",
+        "内存被第三方软件改写，校验和不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "换一个新存档试",
+          "detail": "把存档目录整体改名备份，让游戏生成全新存档；新档不崩说明是存档数据把断言触发了。"
+        },
+        {
+          "title": "清配置文件与缓存",
+          "detail": "删除 Saved/Config 与 Saved/SaveGames 之外的缓存目录后重启，让引擎按默认值重建。"
+        },
+        {
+          "title": "卸载所有 MOD 与修改器",
+          "detail": "修改器（Cheat Engine、风灵月影）改内存会直接破坏引擎不变量，先全关再测。"
+        },
+        {
+          "title": "记录断言原文去搜索",
+          "detail": "把 Assertion failed: 后面整句（含 File 与 Line）复制去搜，通常能直接找到同款问题的官方回复。"
+        }
+      ],
+      "keywords": [
+        "Assertion failed",
+        "断言失败",
+        "IsValid",
+        "check failed",
+        "调试构建"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-ue-shader-compilation-failed",
+      "category": "game",
+      "title": "Shader compilation failed 着色器编译失败",
+      "codes": [
+        "Shader compilation failed",
+        "Failed to compile global shader",
+        "Global shader compilation failed",
+        "ShaderCompileWorker",
+        "Compiling shaders",
+        "FShaderCompileUtilities"
+      ],
+      "severity": "medium",
+      "plain": "显卡驱动编不出游戏要的着色器，卡在编译那一步。",
+      "meaning": "现代游戏首次启动或换驱动后要把 HLSL 编译成显卡能跑的机器码，这一步由驱动里的编译器完成。编译失败会报 Shader compilation failed 并附一段 HLSL 错误，通常意味着驱动编译器版本有 bug、显卡不支持某个特性、或者着色器缓存损坏。表现常是卡在“正在编译着色器”很久然后闪退。",
+      "causes": [
+        "着色器缓存（DXShaderCache / NVIDIA GLCache）损坏",
+        "驱动编译器对某段 HLSL 报错，多见于刚更新的驱动",
+        "显卡架构太老，不支持游戏要求的 SM6.0 等特性",
+        "磁盘空间不足或缓存目录无写权限，编译产物写不进去",
+        "第三方工具（如 RTSS、汉化注入）改写了渲染管线状态"
+      ],
+      "fixes": [
+        {
+          "title": "删除着色器缓存重编",
+          "detail": "删掉 %LOCALAPPDATA%\\D3DSCache 和 NVIDIA 的 DXCache 目录，启动游戏让它重新编译，首次会慢几分钟属正常。",
+          "cmd": "Remove-Item \"$env:LOCALAPPDATA\\D3DSCache\" -Recurse -Force"
+        },
+        {
+          "title": "换回上一个驱动版本",
+          "detail": "刚更新驱动后才出现编译失败，直接用 DDU 卸干净装回旧版，这是最高命中率的处理。"
+        },
+        {
+          "title": "确认显卡是否支持所需特性",
+          "detail": "查游戏最低配置里的 DirectX 版本与 Shader Model 要求，老卡（如 GTX 700 系）跑 DX12U 游戏编不出着色器属于硬件不支持。"
+        },
+        {
+          "title": "留出磁盘空间",
+          "detail": "确保系统盘至少 10GB 空闲，着色器缓存和页面文件都要用；空间不足会导致编译产物写入失败。"
+        }
+      ],
+      "keywords": [
+        "Shader compilation failed",
+        "着色器编译",
+        "编译着色器卡住",
+        "shader cache",
+        "HLSL"
+      ],
+      "tags": [
+        "游戏",
+        "显卡"
+      ]
+    },
+    {
+      "id": "game-ue-dxgi-device-removed",
+      "category": "game",
+      "title": "DXGI_ERROR_DEVICE_REMOVED 设备被移除",
+      "codes": [
+        "DXGI_ERROR_DEVICE_REMOVED",
+        "DXGI_ERROR_DEVICE_HUNG",
+        "DXGI_ERROR_DEVICE_RESET",
+        "0x887A0005",
+        "0x887A0006",
+        "0x887A0007",
+        "D3D device lost"
+      ],
+      "severity": "critical",
+      "plain": "显卡驱动被系统重启了，游戏手里的设备失效。",
+      "meaning": "DXGI_ERROR_DEVICE_REMOVED（0x887A0005）不是游戏算错，而是 Windows 把显卡驱动重置了（TDR），游戏下一帧再去用旧的 D3D 设备就拿到这个 HRESULT。DEVICE_HUNG（0x887A0006）表示 GPU 上一批命令两秒内没跑完，DEVICE_RESET 是复位请求。根因在驱动/供电/散热/超频，不在这行报错本身。",
+      "causes": [
+        "显卡超频（含出厂 OC 卡）在负载峰值不稳定",
+        "驱动崩溃被 TDR 超时机制强制复位",
+        "供电不足或电源老化，高负载时电压跌落",
+        "显存过热或散热不良，GPU 降频失败",
+        "虚拟内存不足，WDDM 无法完成显存换页"
+      ],
+      "fixes": [
+        {
+          "title": "先把显卡恢复默认频率",
+          "detail": "关掉 Afterburner 的 OC、把功耗上限拉回 100%，笔记本切到性能模式并插电，再跑同一场景验证。"
+        },
+        {
+          "title": "延长 TDR 超时",
+          "detail": "把 TdrDelay 调到 10 秒，能救回部分“渲染太重被判超时”的假崩溃；改完必须重启。",
+          "cmd": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\" /v TdrDelay /t REG_DWORD /d 10 /f"
+        },
+        {
+          "title": "干净重装驱动",
+          "detail": "DDU 安全模式卸载后装官网驱动，勾选“执行清洁安装”，别用第三方驱动管家。"
+        },
+        {
+          "title": "查散热与供电",
+          "detail": "看 GPU 温度是否长期 85℃ 以上、电源额定功率是否够（整机峰值 +30% 余量），必要时清灰换硅脂。"
+        },
+        {
+          "title": "查系统事件里的 TDR 记录",
+          "detail": "事件查看器 → Windows 日志 → 系统，筛 Display 驱动来源的“显示驱动程序已停止响应并已恢复”，确认是否真发生了复位。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Display'} -MaxEvents 10"
+        }
+      ],
+      "keywords": [
+        "DXGI_ERROR_DEVICE_REMOVED",
+        "0x887A0005",
+        "显卡驱动重置",
+        "TDR",
+        "device hung"
+      ],
+      "tags": [
+        "游戏",
+        "显卡",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-ue-superstruct-not-found",
+      "category": "game",
+      "title": "Could not find SuperStruct 类继承链断裂",
+      "codes": [
+        "Could not find SuperStruct",
+        "Could not find SuperStruct to create",
+        "SuperStruct",
+        "Failed to find class",
+        "Class not found"
+      ],
+      "severity": "high",
+      "plain": "引擎找不到某个类的父类，蓝图/资产装不进来。",
+      "meaning": "UE 反序列化蓝图或资产时要顺着 SuperStruct 指针往上找父类，找不到就报 Could not find SuperStruct <子类> to create <父类>。这说明资产引用的类根本不在当前加载的模块里——通常是 MOD 依赖了本体没有的类、DLC 没装、或资产被别的版本覆盖。",
+      "causes": [
+        "MOD 依赖原版或某个 DLC 的类，但对应内容未安装",
+        "游戏更新后类被重命名/删除，旧 MOD 资产仍引用旧名",
+        "pak 挂载顺序错误，覆盖包把原版资产顶掉",
+        "存档里记录了已删除的自定义职业/物品类",
+        "破解或汉化补丁改动了 Content 目录结构"
+      ],
+      "fixes": [
+        {
+          "title": "移除 MOD 与覆盖型补丁",
+          "detail": "把 ~mods 目录和 LogicMods 目录整体移出游戏，验证原版能进；能进就逐个加回定位是哪个 MOD。"
+        },
+        {
+          "title": "补齐 DLC 并验证文件",
+          "detail": "在启动器里确认所有 DLC 已安装并验证完整性，缺 DLC 是 SuperStruct 报错最常见的原因。"
+        },
+        {
+          "title": "换回旧存档或开新档",
+          "detail": "先把存档备份，开新档测试；新档正常说明存档引用了被删的类，只能回退旧档。"
+        },
+        {
+          "title": "更新 MOD 到匹配版本",
+          "detail": "去 MOD 页面确认支持的版本号与游戏版本一致，版本号对不上就等作者更新。"
+        }
+      ],
+      "keywords": [
+        "SuperStruct",
+        "类找不到",
+        "MOD不兼容",
+        "蓝图加载失败",
+        "pak"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎",
+        "MOD"
+      ]
+    },
+    {
+      "id": "game-ue-ensure-condition-failed",
+      "category": "game",
+      "title": "Ensure condition failed 可恢复断言",
+      "codes": [
+        "Ensure condition failed",
+        "Ensure condition failed:",
+        "LogOutputDevice: Error: Ensure",
+        "Ensure",
+        "ensureMsgf"
+      ],
+      "severity": "medium",
+      "plain": "引擎发现不对但没崩，只记了一笔日志。",
+      "meaning": "Ensure 是 UE 的“软断言”：条件不成立只往日志里写一条 Ensure condition failed，进程继续跑。所以它本身通常不导致崩溃，但你看到的崩溃往往发生在这条 Ensure 之后的连锁反应里。日志里每条 Ensure 都带 File/Line 和一小段调用栈，连着看能还原出哪一步开始跑偏。",
+      "causes": [
+        "资源异步加载未完成就被使用（时序问题）",
+        "网络同步时客户端与服务器状态不一致",
+        "MOD 或插件返回了不符合约定的数据",
+        "UI 在对象销毁后仍尝试刷新",
+        "磁盘读取慢，超时后拿到空资源"
+      ],
+      "fixes": [
+        {
+          "title": "把 Ensure 当线索而不是病根",
+          "detail": "在日志里找第一条 Ensure 出现的时间点，它前面的几行才是诱因；不要只盯最后那条崩溃信息。"
+        },
+        {
+          "title": "降低加载压力",
+          "detail": "把游戏装到 SSD、关闭后台占磁盘的程序，异步加载超时引发的 Ensure 会明显减少。"
+        },
+        {
+          "title": "关闭 MOD 与自定义 UI",
+          "detail": "第三方 UI/插件最容易在对象销毁后刷新，先全关复现，再逐个开启。"
+        },
+        {
+          "title": "更新游戏到最新补丁",
+          "detail": "Ensure 属于开发期就能看到的逻辑瑕疵，厂商通常在后续补丁里修掉，先确认版本是最新。"
+        }
+      ],
+      "keywords": [
+        "Ensure condition failed",
+        "软断言",
+        "日志警告",
+        "ensure",
+        "时序问题"
+      ],
+      "tags": [
+        "游戏",
+        "虚幻引擎"
+      ]
+    },
+    {
+      "id": "game-unity-unityplayer-access-violation",
+      "category": "game",
+      "title": "UnityPlayer.dll caused an Access Violation",
+      "codes": [
+        "UnityPlayer.dll caused an Access Violation",
+        "UnityPlayer.dll caused an Access Violation (0xc0000005)",
+        "0xc0000005 in UnityPlayer.dll",
+        "UnityPlayer.dll",
+        "Access Violation in module UnityPlayer.dll"
+      ],
+      "severity": "high",
+      "plain": "Unity 的运行库踩了非法内存，游戏当场死。",
+      "meaning": "Unity 游戏逻辑几乎都在 UnityPlayer.dll 里跑，所以任何脚本层越界、native 插件传错指针，崩溃模块名都会显示成 UnityPlayer.dll。这个模块名只说明“崩在 Unity 运行时”，不说明是 Unity 的 bug——真正肇事者往往是游戏自己的插件、MOD 或显卡驱动。",
+      "causes": [
+        "游戏自带的 native 插件（音频、DRM、反作弊）传了非法指针",
+        "BepInEx / MelonLoader 等 MOD 框架与游戏版本不匹配",
+        "显卡驱动在 D3D11 上复位，Unity 拿到失效设备",
+        "内存不稳定或超频，长时间运行后数据被踩",
+        "杀毒软件拦截了 UnityPlayer 的内存分配"
+      ],
+      "fixes": [
+        {
+          "title": "卸掉 MOD 框架先验证原版",
+          "detail": "把 BepInEx、MelonLoader、doorstop_config.ini、winhttp.dll 等全部移出游戏目录，跑一次纯净版。"
+        },
+        {
+          "title": "看 player.log 里的堆栈",
+          "detail": "打开 %USERPROFILE%\\AppData\\LocalLow\\<厂商>\\<游戏>\\Player.log，搜 Crash 与 Stacktrace，堆栈顶部那几行才指出真实模块。"
+        },
+        {
+          "title": "关掉冲突软件",
+          "detail": "暂时退出杀毒实时防护、Rivatuner、录屏与输入法工具，再做一次复现。"
+        },
+        {
+          "title": "验证文件并重装运行库",
+          "detail": "验证完整性后补齐 VC++ 运行库，Unity 的 native 插件依赖它。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "降到默认频率测试",
+          "detail": "内存 XMP 关掉、显卡不超频跑一轮，仍崩再考虑驱动回退。"
+        }
+      ],
+      "keywords": [
+        "UnityPlayer.dll",
+        "Access Violation",
+        "Unity崩溃",
+        "0xc0000005",
+        "BepInEx"
+      ],
+      "tags": [
+        "游戏",
+        "Unity"
+      ]
+    },
+    {
+      "id": "game-unity-crash-handler",
+      "category": "game",
+      "title": "Unity crash handler 崩溃处理器弹窗",
+      "codes": [
+        "Unity crash handler",
+        "UnityCrashHandler64.exe",
+        "UnityCrashHandler32.exe",
+        "Crash handler triggered",
+        "Unity Player [version]"
+      ],
+      "severity": "high",
+      "plain": "Unity 的崩溃收集器起来了，说明主进程已经挂了。",
+      "meaning": "UnityCrashHandler64.exe 是随游戏发布的独立小进程，只有在主进程异常终止时才被拉起，用来生成 crash dump 和上报。看到它就是“已经崩了”的确诊信号，它自己不是病因。Windows 事件日志里同一时刻会有应用程序错误 1000，记录出错模块和异常代码。",
+      "causes": [
+        "主进程被异常终止（访问冲突、栈溢出、除零）",
+        "显存耗尽导致 D3D 设备创建/使用失败",
+        "反作弊或杀软强杀进程",
+        "游戏目录权限异常，crash handler 无法写 dump",
+        "系统缺少 .NET / VC++ 组件，handler 自身也报错"
+      ],
+      "fixes": [
+        {
+          "title": "从事件查看器拿真正的出错模块",
+          "detail": "筛应用程序日志里来源为 Application Error 的 1000 事件，看“错误模块名称”和“异常代码”，那才是主进程崩的地方。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000} -MaxEvents 20"
+        },
+        {
+          "title": "读 Player.log 与 crash dump",
+          "detail": "Player.log 末尾的 Stacktrace 加上 %LOCALAPPDATA%\\Temp\\<厂商>\\<游戏>\\Crashes 下的 dump，一起看能定位到具体脚本或插件。"
+        },
+        {
+          "title": "关掉可疑注入与覆盖层",
+          "detail": "MOD 加载器、输入法、录屏、Discord 覆盖全部退出，再启动确认是否还触发 handler。"
+        },
+        {
+          "title": "给游戏目录完全控制权限",
+          "detail": "右键游戏目录 → 属性 → 安全 → 编辑，给当前用户完全控制，避免 dump 写入失败引发的二次报错。"
+        }
+      ],
+      "keywords": [
+        "Unity crash handler",
+        "UnityCrashHandler64",
+        "崩溃处理器",
+        "crash dump",
+        "Application Error 1000"
+      ],
+      "tags": [
+        "游戏",
+        "Unity",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-unity-crash-triple-bang",
+      "category": "game",
+      "title": "日志里的 Crash!!! 与 Obtained 堆栈",
+      "codes": [
+        "Crash!!!",
+        "Obtained 10 stack frames",
+        "Stacktrace",
+        "player.log Crash",
+        "SymInit: Symbol-SearchPath"
+      ],
+      "severity": "high",
+      "plain": "Unity 日志开头那行 Crash!!! 就是崩溃点标记。",
+      "meaning": "Unity 崩溃时往 Player.log 写入 Crash!!! 加一段 native 栈帧（Obtained N stack frames 后面是地址列表）。这些地址需要符号文件才能翻译成函数名，普通玩家看不懂，但栈里出现的模块名（如 nvwgf2umx.dll、UnityPlayer.dll、某个游戏 dll）已经足够判断是显卡驱动还是游戏代码。",
+      "causes": [
+        "显卡驱动模块出现在栈顶，说明驱动层崩",
+        "UnityPlayer.dll 内部崩，多为脚本或插件越界",
+        "游戏自身 Assembly-CSharp / il2cpp 代码崩",
+        "音频或输入插件（fmod、Steam 输入）异常",
+        "内存耗尽，malloc 返回空后未检查"
+      ],
+      "fixes": [
+        {
+          "title": "认栈帧里的 dll 名字",
+          "detail": "搜 Stacktrace 段落里的 .dll，出现 nvwgf2umx / atidxx / igd 就是显卡驱动，出现 fmod 是音频，只有 UnityPlayer 则查游戏代码与 MOD。"
+        },
+        {
+          "title": "先做零成本排查",
+          "detail": "验证游戏完整性 → 关 MOD → 关覆盖层 → 降画质，四步做完多数 Crash!!! 会消失。"
+        },
+        {
+          "title": "换驱动或改渲染后端",
+          "detail": "用启动参数 -force-d3d11 或 -force-vulkan 切换渲染后端，驱动相关崩溃常能绕过。"
+        },
+        {
+          "title": "把日志交给开发者",
+          "detail": "Player.log 与 dump 一起提交给游戏支持，native 栈帧没有符号文件时只有开发者能解。"
+        }
+      ],
+      "keywords": [
+        "Crash!!!",
+        "Stacktrace",
+        "Player.log",
+        "Unity日志",
+        "nvwgf2umx"
+      ],
+      "tags": [
+        "游戏",
+        "Unity"
+      ]
+    },
+    {
+      "id": "game-unity-initialize-engine-version",
+      "category": "game",
+      "title": "Initialize engine version 卡住或反复初始化",
+      "codes": [
+        "Initialize engine version",
+        "Initialize engine version: 20",
+        "GfxDevice:",
+        "Renderer: Direct3D 11",
+        "Begin MonoManager ReloadAssembly"
+      ],
+      "severity": "medium",
+      "plain": "引擎刚起头就停住，通常卡在初始化显卡或脚本。",
+      "meaning": "Player.log 的头几行固定是 Initialize engine version 和 GfxDevice 信息，正常应该几秒内刷到 Loading player data。如果日志停在 Initialize engine version 之后不动，说明卡在显卡设备创建或 Mono/il2cpp 程序集加载；如果这句循环出现多次，说明引擎反复重启（常见于加载器崩溃后自动重试）。",
+      "causes": [
+        "显卡设备创建失败（驱动、远程桌面、独显未启用）",
+        "脚本程序集损坏或被 MOD 替换",
+        "游戏目录权限不足，无法读取 Managed 目录",
+        "后台占用导致磁盘读取极慢，看起来像卡死",
+        "多显卡笔记本默认走了核显，性能/兼容性不足"
+      ],
+      "fixes": [
+        {
+          "title": "看日志停在哪一行",
+          "detail": "打开 Player.log，确认最后一行是 GfxDevice 相关还是 Mono/il2cpp 相关，据此分流到显卡问题或脚本问题。"
+        },
+        {
+          "title": "强制使用独显",
+          "detail": "设置 → 系统 → 显示 → 图形，为游戏 exe 指定“高性能”；NVIDIA 控制面板里也把首选图形处理器设为独显。"
+        },
+        {
+          "title": "退出远程桌面与虚拟显示",
+          "detail": "Unity 在 RDP/虚拟显示器下创建 D3D 设备常失败，改用本地登录或物理显示器再启动。"
+        },
+        {
+          "title": "删掉被 MOD 改过的 Managed 目录",
+          "detail": "验证完整性让 Managed/Assembly-CSharp.dll 恢复原版，MOD 框架替换过就会卡在程序集加载。"
+        }
+      ],
+      "keywords": [
+        "Initialize engine version",
+        "初始化卡住",
+        "GfxDevice",
+        "MonoManager",
+        "Unity启动慢"
+      ],
+      "tags": [
+        "游戏",
+        "Unity"
+      ]
+    },
+    {
+      "id": "game-unity-gfxdevice-create-failed",
+      "category": "game",
+      "title": "GfxDevice: creating device failed 显卡设备创建失败",
+      "codes": [
+        "GfxDevice: creating device failed",
+        "GfxDevice: creating device failed. HRESULT",
+        "Failed to initialize graphics",
+        "Could not create graphics device",
+        "D3D11CreateDevice failed",
+        "Failed to create D3D11 device"
+      ],
+      "severity": "critical",
+      "plain": "游戏连显卡都叫不起来，直接黑屏退出。",
+      "meaning": "Unity 启动时要通过 D3D11/D3D12 创建设备，HRESULT 失败就写这行然后退出。常见 HRESULT 有 0x887A0004（不支持该格式/特性）、0x80070005（拒绝访问）、0x887A0005（设备被移除）。这一步失败与游戏内容无关，纯运行环境问题：驱动、远程会话、共享显存、被拦截的 D3D 调用。",
+      "causes": [
+        "显卡驱动损坏或版本过旧，D3D11 设备创建返回失败",
+        "在远程桌面/虚拟机里跑，没有可用硬件加速设备",
+        "核显驱动缺失，笔记本默认走了核显",
+        "杀毒或沙箱拦截了 d3d11.dll 的调用",
+        "显卡被禁用或显卡驱动处于错误状态（设备管理器黄色感叹号）"
+      ],
+      "fixes": [
+        {
+          "title": "先在设备管理器确认显卡正常",
+          "detail": "看显示适配器下有没有黄色感叹号或“Microsoft 基本显示适配器”，有就说明驱动没装好，先修驱动。"
+        },
+        {
+          "title": "重装显卡驱动（清洁安装）",
+          "detail": "DDU 卸载后装官网驱动，笔记本要装厂商定制版（含核显与独显切换组件）。"
+        },
+        {
+          "title": "切到独显或本地会话",
+          "detail": "为 exe 指定高性能 GPU，退出远程桌面改用本地登录；虚拟机需开启 3D 加速。"
+        },
+        {
+          "title": "换渲染后端试",
+          "detail": "启动参数加 -force-vulkan 或 -force-d3d12，绕过 D3D11 创建失败。"
+        }
+      ],
+      "keywords": [
+        "GfxDevice",
+        "creating device failed",
+        "D3D11CreateDevice",
+        "创建显卡设备失败",
+        "黑屏退出"
+      ],
+      "tags": [
+        "游戏",
+        "Unity",
+        "显卡"
+      ]
+    },
+    {
+      "id": "game-unity-il2cpp-load-failed",
+      "category": "game",
+      "title": "Failed to load il2cpp 脚本后端加载失败",
+      "codes": [
+        "Failed to load il2cpp",
+        "Failed to load il2cpp: The specified module could not be found",
+        "il2cpp",
+        "GameAssembly.dll",
+        "Unable to load il2cpp",
+        "global-metadata.dat"
+      ],
+      "severity": "critical",
+      "plain": "游戏的脚本引擎文件丢了，启动就报这个。",
+      "meaning": "il2cpp 后端把 C# 脚本预编译成 GameAssembly.dll 加 global-metadata.dat，两者必须成对且完整。这行错误通常带 Win32 后半句（如 The specified module could not be found、不是有效的 Win32 应用程序），直接说明是文件缺失、被杀软隔离，还是 32/64 位拿错。",
+      "causes": [
+        "GameAssembly.dll 或 global-metadata.dat 被杀毒软件隔离/删除",
+        "游戏文件被 MOD 或汉化补丁替换后版本不匹配",
+        "下载不完整或磁盘错误导致文件截断",
+        "放错架构（把 32 位文件混进 x64 目录）",
+        "反作弊或加密壳阻止加载该模块"
+      ],
+      "fixes": [
+        {
+          "title": "先验证完整性并查杀软隔离区",
+          "detail": "Steam/Epic 验证文件；同时打开杀软隔离区，把 GameAssembly.dll 加白名单后还原，很多人是被 Defender 悄悄删掉的。"
+        },
+        {
+          "title": "删掉 MOD 框架的替换文件",
+          "detail": "BepInEx/MelonLoader 会替换或代理 GameAssembly.dll、winhttp.dll，全移出目录再启动。"
+        },
+        {
+          "title": "确认文件架构一致",
+          "detail": "看目录是 x64 还是 x86，GameAssembly.dll 必须同架构；混装会报“不是有效的 Win32 应用程序”。"
+        },
+        {
+          "title": "修复系统运行库",
+          "detail": "il2cpp 依赖 VC++ 运行时，补齐后再启动。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        }
+      ],
+      "keywords": [
+        "Failed to load il2cpp",
+        "GameAssembly.dll",
+        "global-metadata",
+        "il2cpp",
+        "脚本后端"
+      ],
+      "tags": [
+        "游戏",
+        "Unity"
+      ]
+    },
+    {
+      "id": "game-anticheat-eac-start-failed",
+      "category": "game",
+      "title": "EasyAntiCheat 启动失败",
+      "codes": [
+        "EasyAntiCheat",
+        "Easy Anti-Cheat",
+        "EasyAntiCheat_EOS",
+        "EasyAntiCheat.exe",
+        "The game cannot be started while Easy Anti-Cheat is not running",
+        "EAC 启动失败",
+        "Untrusted system file"
+      ],
+      "severity": "high",
+      "plain": "反作弊没起来，游戏按规矩不让进。",
+      "meaning": "EAC 由内核驱动（EasyAntiCheat.sys）+ 用户态服务 + 游戏内注入三部分组成。任何一环失败，游戏都会拒绝启动并提示“反作弊未运行”。失败原因几乎都在环境：驱动没加载、服务被禁用、系统文件被改、或与其它反作弊/杀软驱动抢同一块内核回调。",
+      "causes": [
+        "EAC 服务被优化软件/安全软件禁用或删除",
+        "EasyAntiCheat.sys 未签名或签名被系统拒绝加载（安全启动、内存完整性开启）",
+        "与其它反作弊（Vanguard、BattlEye）或杀软驱动冲突",
+        "游戏目录权限异常，EAC 无法写入/更新自身文件",
+        "系统时间错误导致证书校验失败"
+      ],
+      "fixes": [
+        {
+          "title": "用游戏自带的 EAC 安装器修复",
+          "detail": "进游戏目录的 EasyAntiCheat 文件夹，运行 EasyAntiCheat_Setup.exe，先点“卸载”再点“安装”，这是官方标准修法。"
+        },
+        {
+          "title": "确认服务和进程状态",
+          "detail": "看 EasyAntiCheat 服务是否在运行，启动类型应为手动或自动，别被优化工具设成禁用。",
+          "cmd": "Get-Service -Name *EasyAntiCheat* | Select Name,Status,StartType"
+        },
+        {
+          "title": "关掉内存完整性与核心隔离",
+          "detail": "Windows 安全中心 → 设备安全性 → 内核隔离，关闭内存完整性后重启；部分老版 EAC 驱动过不了 HVCI 校验。"
+        },
+        {
+          "title": "排查驱动冲突",
+          "detail": "退出其它带反作弊的游戏及其服务，卸载第三方杀软做一次测试，确认是否驱动层互斥。"
+        },
+        {
+          "title": "校正系统时间并重装游戏组件",
+          "detail": "同步网络时间后重启，仍失败则验证游戏完整性，让启动器重新下发 EAC 文件。"
+        }
+      ],
+      "keywords": [
+        "EasyAntiCheat",
+        "EAC",
+        "反作弊未运行",
+        "EasyAntiCheat.sys",
+        "Untrusted system file"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊"
+      ]
+    },
+    {
+      "id": "game-anticheat-battleye-not-running",
+      "category": "game",
+      "title": "BattlEye 未运行或初始化失败",
+      "codes": [
+        "BattlEye",
+        "BattlEye 未运行",
+        "BE Service",
+        "BEService",
+        "BattlEye: Corrupted Memory",
+        "BattlEye: Unknown file version",
+        "BEClient_x64.dll"
+      ],
+      "severity": "high",
+      "plain": "BattlEye 服务没跑起来，联机被拒。",
+      "meaning": "BattlEye 由 BEService 服务、BEClient 注入模块和 BEDaisy/BECore 驱动组成。提示“未运行”说明服务没起或客户端没注入成功；提示 Corrupted Memory / Unknown file version 则是它检测到进程内存或文件被改。两者的处理方向不同：前者修服务，后者清可疑软件与改动过的文件。",
+      "causes": [
+        "BEService 服务被禁用或权限不足无法启动",
+        "杀软/沙箱拦截 BEClient 注入游戏进程",
+        "游戏文件被 MOD 或汉化改动，触发文件版本校验",
+        "内存中有其它注入（输入法、修改器、覆盖层）被判定为篡改",
+        "多个游戏共用 BattlEye，版本互相覆盖"
+      ],
+      "fixes": [
+        {
+          "title": "手动拉起并检查服务",
+          "detail": "以管理员打开服务管理器找 BattlEye Service，启动它；启动失败就看依赖项与错误码。",
+          "cmd": "Get-Service -Name BEService | Select Name,Status,StartType"
+        },
+        {
+          "title": "重装 BattlEye",
+          "detail": "游戏目录下 BattlEye 文件夹里运行 Install_BattlEye.bat（或卸载后让启动器重装），随后重启电脑。"
+        },
+        {
+          "title": "清掉注入型软件",
+          "detail": "关掉修改器、Cheat Engine、录屏覆盖、非系统输入法，再进游戏；Corrupted Memory 多半由此而来。"
+        },
+        {
+          "title": "验证文件并加白名单",
+          "detail": "验证游戏完整性，把游戏目录与 BEService 加入杀软排除项，避免注入被拦。"
+        }
+      ],
+      "keywords": [
+        "BattlEye",
+        "BEService",
+        "反作弊未运行",
+        "Corrupted Memory",
+        "BE"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊"
+      ]
+    },
+    {
+      "id": "game-anticheat-vanguard",
+      "category": "game",
+      "title": "Vanguard 未启动或报 VAN 错误码",
+      "codes": [
+        "Vanguard",
+        "Riot Vanguard",
+        "VAN 9001",
+        "VAN 68",
+        "VAN 152",
+        "vgc",
+        "vgk.sys",
+        "Vanguard 未启动"
+      ],
+      "severity": "high",
+      "plain": "拳头那个开机就常驻的驱动没跑起来。",
+      "meaning": "Vanguard 是常驻式内核反作弊：vgk.sys 驱动随开机加载，vgc 服务负责用户态。VAN 错误码是它的状态报告，VAN 68 多指驱动未加载/被阻止，VAN 9001 常见于驱动加载被安全策略或虚拟化拦截。它要求驱动在开机时就位，所以“进游戏前才装”往往不生效。",
+      "causes": [
+        "vgk.sys 驱动未加载（安全启动、HVCI 或驱动签名策略拦截）",
+        "vgc 服务被禁用或未随开机启动",
+        "与其它内核反作弊/虚拟机监控程序冲突",
+        "在虚拟机或开启 Hyper-V 的受限环境里运行",
+        "安全软件阻止驱动安装或删除其文件"
+      ],
+      "fixes": [
+        {
+          "title": "确认服务与驱动状态并重启",
+          "detail": "查 vgc 服务是否运行、驱动是否加载；安装或修复后必须重启电脑，Vanguard 只在开机阶段加载驱动。",
+          "cmd": "Get-Service -Name vgc | Select Name,Status,StartType"
+        },
+        {
+          "title": "关闭冲突的虚拟化与内核隔离",
+          "detail": "关闭 Hyper-V/虚拟机平台、内存完整性，退出其它反作弊游戏，再重启验证。"
+        },
+        {
+          "title": "卸载重装 Vanguard",
+          "detail": "从控制面板卸载 Riot Vanguard，重启后启动游戏让它重新安装，装完再重启一次。"
+        },
+        {
+          "title": "按错误码查官方支持页",
+          "detail": "把 VAN 后面的数字连同“Vanguard error”一起搜，官方对每个码都有对应处置步骤，比盲试快。"
+        }
+      ],
+      "keywords": [
+        "Vanguard",
+        "VAN 9001",
+        "vgk.sys",
+        "拳头反作弊",
+        "VALORANT"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊"
+      ]
+    },
+    {
+      "id": "game-anticheat-0xc000012f",
+      "category": "game",
+      "title": "0xc000012f 应用程序无法启动（bad image）",
+      "codes": [
+        "0xc000012f",
+        "The application was unable to start correctly (0xc000012f)",
+        "bad image",
+        "应用程序无法正常启动 0xc000012f",
+        "Exception 0xc000012f"
+      ],
+      "severity": "critical",
+      "plain": "要加载的DLL是坏的，进程还没起来就死了。",
+      "meaning": "0xc000012f 是 STATUS_INVALID_IMAGE_NOT_MZ，意思是加载的映像文件头不合法——通常是某个 dll 被替换成了错误版本、被截断，或 32/64 位混用。反作弊场景下常见于 EasyAntiCheat 的 dll 被汉化/破解补丁覆盖，或杀软把文件改成了占位符。",
+      "causes": [
+        "反作弊或游戏 dll 被补丁替换，PE 头不合法",
+        "杀毒软件隔离后留下 0 字节占位文件",
+        "32 位与 64 位 dll 混放",
+        "下载/解压中断导致文件截断",
+        "磁盘坏道导致文件内容损坏"
+      ],
+      "fixes": [
+        {
+          "title": "先验证游戏完整性",
+          "detail": "让启动器重下被改坏的 dll；若用了汉化/破解补丁，先移除补丁再验证，否则修完又被覆盖。"
+        },
+        {
+          "title": "查杀软隔离区并还原",
+          "detail": "打开安全中心的保护历史记录，看是否有 dll 被隔离，还原并加入排除项。"
+        },
+        {
+          "title": "重装对应的反作弊组件",
+          "detail": "EAC 用 EasyAntiCheat_Setup.exe 卸载重装，BattlEye 用 Install_BattlEye.bat，装完重启。"
+        },
+        {
+          "title": "检查磁盘与系统文件",
+          "detail": "跑一遍系统文件检查，再用磁盘工具查健康度，排除文件系统损坏。",
+          "cmd": "sfc /scannow"
+        }
+      ],
+      "keywords": [
+        "0xc000012f",
+        "bad image",
+        "应用程序无法启动",
+        "dll损坏",
+        "反作弊"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊",
+        "运行库"
+      ]
+    },
+    {
+      "id": "game-anticheat-driver-conflict",
+      "category": "game",
+      "title": "反作弊与驱动/内核组件冲突",
+      "codes": [
+        "反作弊驱动冲突",
+        "anticheat driver conflict",
+        "EasyAntiCheat.sys 加载失败",
+        "内核隔离 反作弊",
+        "内存完整性",
+        "A driver cannot load on this device",
+        "driver blocked"
+      ],
+      "severity": "high",
+      "plain": "两个内核驱动互相不让路，反作弊就先倒下了。",
+      "meaning": "反作弊驱动要挂内核回调、扫进程内存，天然与其它安全产品、虚拟化监控、超频/风扇控制驱动抢同一套接口。系统日志里会出现驱动加载失败或被阻止（Code 52 签名问题、Code 39 映像损坏）。这类冲突不会明说“我在和谁打架”，只能靠逐步排除法定位。",
+      "causes": [
+        "同时安装多款内核级反作弊，互不兼容",
+        "第三方杀软/防火墙的驱动拦截反作弊驱动加载",
+        "Windows 内核隔离（HVCI）与旧驱动签名策略冲突",
+        "超频、灯效、虚拟光驱等底层驱动与反作弊抢回调",
+        "驱动签名过期或证书链不受信任"
+      ],
+      "fixes": [
+        {
+          "title": "先只保留一款反作弊常驻",
+          "detail": "把不玩的游戏的反作弊服务停掉或卸载（Vanguard、EAC、BattlEye 选一个留），重启后再试。"
+        },
+        {
+          "title": "看系统日志确认哪个驱动失败",
+          "detail": "事件查看器系统日志筛来源 Kernel-PnP / Service Control Manager，找 Code 52、Code 39 或“驱动未加载”的记录拿到文件名。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System';Level=2} -MaxEvents 30"
+        },
+        {
+          "title": "关闭内核隔离做对照测试",
+          "detail": "Windows 安全中心 → 设备安全性 → 内核隔离 → 内存完整性关闭，重启验证；确认是它再决定长期取舍。"
+        },
+        {
+          "title": "卸掉可疑底层驱动",
+          "detail": "先卸载第三方杀软、虚拟光驱、灯效与风扇控制软件，用系统自带 Defender 过渡测试。"
+        }
+      ],
+      "keywords": [
+        "驱动冲突",
+        "内核隔离",
+        "内存完整性",
+        "反作弊驱动",
+        "Code 52"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊",
+        "驱动"
+      ]
+    },
+    {
+      "id": "game-anticheat-kicked-integrity",
+      "category": "game",
+      "title": "反作弊踢出：文件或内存被篡改",
+      "codes": [
+        "Untrusted system file",
+        "Kicked by anti-cheat",
+        "Game integrity check failed",
+        "You have been kicked",
+        "反作弊踢出",
+        "Game client integrity violation",
+        "Detection"
+      ],
+      "severity": "high",
+      "plain": "反作弊认为你的文件或内存被动过，把你踢了。",
+      "meaning": "踢出类提示代表反作弊的完整性校验不通过：它比对游戏文件哈希、扫描进程内存里的已知特征、检查加载的模块是否在白名单。Untrusted system file 后面通常会跟具体路径，那个路径往往就是“罪魁”——常见是某个汉化 dll、覆盖层注入模块或输入法组件。",
+      "causes": [
+        "汉化/破解补丁替换了游戏文件",
+        "覆盖层软件向游戏进程注入 dll",
+        "非官方输入法或宏工具挂在游戏进程上",
+        "游戏文件下载不完整，哈希天然对不上",
+        "后台有修改器/调试器附加到游戏进程"
+      ],
+      "fixes": [
+        {
+          "title": "照抄提示里的文件路径",
+          "detail": "Untrusted system file 后面那段路径就是被判定不可信的文件，卸载对应软件或还原该文件，比盲删有效得多。"
+        },
+        {
+          "title": "移除汉化与补丁后验证",
+          "detail": "把补丁文件全部删掉，再验证游戏完整性，让所有文件回到官方哈希。"
+        },
+        {
+          "title": "关掉所有注入型软件",
+          "detail": "退出 Discord 覆盖、MSI Afterburner OSD、录屏、宏工具、Cheat Engine，再进游戏。"
+        },
+        {
+          "title": "排查残留进程",
+          "detail": "看有没有反作弊/调试相关进程或手柄映射软件仍在跑，全部结束后重启游戏。",
+          "cmd": "Get-Process | Where-Object {$_.Name -like '*anticheat*'}"
+        }
+      ],
+      "keywords": [
+        "Untrusted system file",
+        "反作弊踢出",
+        "integrity",
+        "检测",
+        "封禁提示"
+      ],
+      "tags": [
+        "游戏",
+        "反作弊"
+      ]
+    },
+    {
+      "id": "game-steam-launch-no-response",
+      "category": "game",
+      "title": "Steam 点开始游戏没反应",
+      "codes": [
+        "Steam 游戏启动无反应",
+        "steam://rungameid",
+        "点击开始游戏没反应",
+        "Game launch no response",
+        "Steam 正在启动 卡住"
+      ],
+      "severity": "medium",
+      "plain": "点了开始，按钮闪一下又变回绿色，什么也没发生。",
+      "meaning": "Steam 启动游戏是“客户端 → steam://rungameid/ID → 子进程”的链路，任何一环断掉就表现为按钮回弹。常见断点：进程已在后台但窗口没出来（幽灵进程）、启动器被杀软拦、游戏需要额外启动器（如 Ubisoft Connect）没装、或库文件夹路径失效。任务管理器里往往已经能看到游戏 exe 在跑。",
+      "causes": [
+        "上次退出的幽灵进程仍占用，导致新实例直接退出",
+        "需要第三方启动器（Ubisoft Connect、EA app、Rockstar）未安装或未登录",
+        "杀软拦截了游戏 exe 或启动器子进程",
+        "库文件夹被移动/删除，Steam 找不到游戏路径",
+        "覆盖层或输入法导致初始化卡在窗口创建阶段"
+      ],
+      "fixes": [
+        {
+          "title": "先杀幽灵进程再启动",
+          "detail": "任务管理器里结束游戏 exe 与 Steam 相关子进程，或直接重启 Steam 客户端，再点开始。"
+        },
+        {
+          "title": "看按钮是否变成“停止”",
+          "detail": "若按钮变成停止而没窗口，说明进程在跑但初始化失败，去事件查看器和游戏日志找原因，别反复点。"
+        },
+        {
+          "title": "补齐第三方启动器",
+          "detail": "确认 Ubisoft Connect / EA app / Rockstar Launcher 已安装并保持登录，很多“没反应”其实是外部队启动器在后台等登录。",
+          "cmd": "winget install Ubisoft.Connect"
+        },
+        {
+          "title": "校验库文件夹与权限",
+          "detail": "Steam 设置 → 存储空间确认游戏所在库有效；右键游戏 → 管理 → 浏览本地文件能否打开，打不开就是路径失效。"
+        },
+        {
+          "title": "以管理员运行 Steam 或用命令行直启",
+          "detail": "完全退出 Steam 后以管理员启动，或直接运行游戏目录里的 exe 绕过 Steam 启动链路来定位问题。"
+        }
+      ],
+      "keywords": [
+        "Steam没反应",
+        "点开始游戏无反应",
+        "rungameid",
+        "启动无响应",
+        "幽灵进程"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "Steam"
+      ]
+    },
+    {
+      "id": "game-steam-error",
+      "category": "game",
+      "title": "Steam Error 弹窗",
+      "codes": [
+        "Steam Error",
+        "Steam - Error",
+        "SteamError",
+        "An error occurred while updating",
+        "Steam 错误",
+        "Content servers unreachable"
+      ],
+      "severity": "medium",
+      "plain": "Steam 自己出错了，多半是网络或缓存。",
+      "meaning": "Steam Error 是一类通用弹窗，正文里的副标题才是关键：Content servers unreachable 是连不上内容服务器，An error occurred while updating 是更新/写盘失败，Failed to load steamui.dll 是客户端文件损坏。它属于启动器层故障，与游戏本体基本无关，但会连带游戏无法启动。",
+      "causes": [
+        "DNS 或代理污染，连不上 Steam 内容服务器",
+        "客户端缓存/steamui.dll 损坏",
+        "磁盘空间不足或库文件夹只读，更新写不进去",
+        "hosts 文件被修改指向错误 IP",
+        "网络加速器/代理残留设置冲突"
+      ],
+      "fixes": [
+        {
+          "title": "清 Steam 缓存与网页数据",
+          "detail": "Steam 设置 → 下载 → 清除下载缓存，会要求重新登录；再在界面设置里清除网页浏览器数据。"
+        },
+        {
+          "title": "换下载区域并检查代理",
+          "detail": "设置 → 下载 → 下载区域换到临近节点；同时关掉系统代理与加速器残留，再重试。"
+        },
+        {
+          "title": "检查 hosts 与磁盘空间",
+          "detail": "看 C:\\Windows\\System32\\drivers\\etc\\hosts 有没有 steam 相关条目（有就删），并确认库所在盘有足够空间。"
+        },
+        {
+          "title": "重装 Steam 客户端（保留游戏）",
+          "detail": "卸载时不要勾选删除游戏库，装回后用“添加库文件夹”指回原目录，避免重下。",
+          "cmd": "winget install Valve.Steam"
+        }
+      ],
+      "keywords": [
+        "Steam Error",
+        "Steam错误",
+        "Content servers unreachable",
+        "steamui.dll",
+        "更新失败"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "Steam"
+      ]
+    },
+    {
+      "id": "game-steam-app-load-error",
+      "category": "game",
+      "title": "Application load error 5:0000065434",
+      "codes": [
+        "Application load error 5:0000065434",
+        "Application load error",
+        "app load error 5:",
+        "0000065434",
+        "Application load error 3:0000065432"
+      ],
+      "severity": "high",
+      "plain": "启动器找不到它的 Steam 接口，等于没通过正版验证。",
+      "meaning": "这串码是 Steam 的 Application load error，5 表示错误类别，后面 0000065434 是内部错误号。本质是游戏 exe 启动时加载 steam_api.dll 失败或与之握手失败——常见于直接用 exe 启动、steam_api.dll 被替换成破解版、或 Steam 客户端没在运行。",
+      "causes": [
+        "绕过 Steam 直接双击游戏 exe 启动",
+        "steam_api.dll / steam_api64.dll 被破解补丁替换",
+        "Steam 客户端未运行或未登录",
+        "游戏目录权限异常，dll 无法被加载",
+        "杀软拦截 steam_api.dll 的加载"
+      ],
+      "fixes": [
+        {
+          "title": "从 Steam 库里启动，别双击 exe",
+          "detail": "先确认 Steam 已登录并在运行，再从库中点“开始游戏”；直接跑 exe 就会报这个错。"
+        },
+        {
+          "title": "验证完整性还原 steam_api",
+          "detail": "验证游戏文件，把被补丁替换的 steam_api.dll / steam_api64.dll 换回官方版本。"
+        },
+        {
+          "title": "检查目录权限与杀软",
+          "detail": "给游戏目录完全控制权限，并把目录加入杀软排除项，避免 dll 加载被拦。"
+        },
+        {
+          "title": "重启 Steam 服务",
+          "detail": "完全退出 Steam（托盘也退），必要时用管理员身份重启客户端后再启动游戏。"
+        }
+      ],
+      "keywords": [
+        "Application load error",
+        "0000065434",
+        "steam_api.dll",
+        "Steam验证",
+        "启动失败"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "Steam"
+      ]
+    },
+    {
+      "id": "game-epic-launch-failed",
+      "category": "game",
+      "title": "Epic 启动器启动失败与 LS 错误码",
+      "codes": [
+        "Epic 启动失败",
+        "Epic Games Launcher",
+        "LS-0013",
+        "LS-0005",
+        "Failed to launch",
+        "Epic 错误代码",
+        "WebHelper"
+      ],
+      "severity": "medium",
+      "plain": "Epic 启动器自己没起来，或者起不来游戏。",
+      "meaning": "Epic 启动器是 Electron 应用，靠 EpicWebHelper 与一堆后台服务工作，LS-xxxx 是它的启动错误码。常见 LS-0013 表示游戏可执行文件启动失败或路径/权限问题，LS-0005 与安装校验有关。它的故障往往连带游戏无法启动，但重装启动器不影响已下载的游戏文件。",
+      "causes": [
+        "启动器缓存或 WebHelper 进程卡死",
+        "游戏安装路径含中文/特殊字符或权限不足",
+        "Epic 在线服务（EOS）组件未安装或被拦",
+        "显卡驱动过旧导致启动器界面渲染失败",
+        "启动器版本过旧与服务端不兼容"
+      ],
+      "fixes": [
+        {
+          "title": "彻底退出后重启启动器",
+          "detail": "托盘退出 Epic，任务管理器结束所有 EpicGamesLauncher 与 EpicWebHelper 进程，再以管理员启动。"
+        },
+        {
+          "title": "清启动器缓存",
+          "detail": "删除 %LOCALAPPDATA%\\EpicGamesLauncher\\Saved 下的 webcache、Logs，让启动器重建；账号信息会保留。",
+          "cmd": "Remove-Item \"$env:LOCALAPPDATA\\EpicGamesLauncher\\Saved\\webcache\" -Recurse -Force"
+        },
+        {
+          "title": "验证游戏并检查路径",
+          "detail": "在库里点游戏三个点 → 管理 → 验证；确认安装路径全英文、无过长目录、盘符存在。"
+        },
+        {
+          "title": "重装启动器",
+          "detail": "卸载启动器时不要删游戏，装回后重新指向原库目录即可，避免重下几十 G。",
+          "cmd": "winget install EpicGames.EpicGamesLauncher"
+        }
+      ],
+      "keywords": [
+        "Epic启动失败",
+        "LS-0013",
+        "Epic Games Launcher",
+        "WebHelper",
+        "EOS"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "Epic"
+      ]
+    },
+    {
+      "id": "game-launcher-failed-to-start-game",
+      "category": "game",
+      "title": "Failed to start the game 启动器报启动失败",
+      "codes": [
+        "Failed to start the game",
+        "Failed to start the game (0x",
+        "无法启动游戏",
+        "The game failed to launch",
+        "启动游戏失败"
+      ],
+      "severity": "high",
+      "plain": "启动器把游戏进程拉起来了，但游戏立刻退出。",
+      "meaning": "这句提示是启动器在“我创建了子进程，但它几秒内非零退出”时的通用报告，括号里常带退出码。也就是说失败点在游戏本体而非启动器：缺 DLL、反作弊拒绝、路径非法、或被安全软件终止。要顺着退出码和游戏自己的日志往下查。",
+      "causes": [
+        "缺运行库（VC++、DirectX）导致进程一启动就退出",
+        "反作弊初始化失败，主动拒绝运行",
+        "安装路径含中文/特殊字符，或目录权限不足",
+        "杀软把游戏 exe 当可疑程序终止",
+        "游戏版本与启动器/平台组件不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "先看括号里的退出码",
+          "detail": "0xc000007b 是架构/运行库问题，0xc000012f 是 dll 损坏，0xc0000135 是缺 .NET，按码分流处理。"
+        },
+        {
+          "title": "补齐运行库",
+          "detail": "装 VC++ 2015-2022 运行库与 DirectX 运行时，这两项覆盖大部分一启动就退的情况。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "验证完整性并查杀软记录",
+          "detail": "验证游戏文件，同时看安全中心的保护历史里有没有该 exe 被拦的记录，有就加排除。"
+        },
+        {
+          "title": "手动运行 exe 拿真实报错",
+          "detail": "到游戏目录直接运行主 exe，通常会弹出具体缺什么 dll 或反作弊提示，比启动器的模糊提示有用。"
+        }
+      ],
+      "keywords": [
+        "Failed to start the game",
+        "启动失败",
+        "退出码",
+        "无法启动游戏",
+        "启动器"
+      ],
+      "tags": [
+        "游戏",
+        "启动器"
+      ]
+    },
+    {
+      "id": "game-launcher-admin-permission",
+      "category": "game",
+      "title": "管理员权限导致的启动失败",
+      "codes": [
+        "需要管理员权限",
+        "以管理员身份运行",
+        "Requires elevation",
+        "0x80070005 游戏启动",
+        "Access is denied",
+        "请求的操作需要提升"
+      ],
+      "severity": "medium",
+      "plain": "有的游戏非要管理员，有的游戏一给管理员就崩。",
+      "meaning": "UAC 提权会改变进程的令牌、虚拟化重定向和输入焦点，这让一部分游戏反而出问题：以管理员启动后无法接收普通权限下的覆盖层注入、无法读写用户目录、或与以普通权限运行的反作弊服务握手失败。反过来，装在 Program Files 或需要写自身目录的游戏不给权限就写不了存档和配置。判断依据是“两种权限下表现不同”。",
+      "causes": [
+        "游戏装在受保护目录（Program Files），普通权限无法写入",
+        "反作弊服务以普通权限运行，游戏以管理员运行导致 IPC 失败",
+        "管理员模式下覆盖层/输入法无法注入，游戏卡在初始化",
+        "快捷方式被勾选了“以管理员身份运行”但服务未同步",
+        "UAC 被关或账户是标准用户，提权请求直接失败"
+      ],
+      "fixes": [
+        {
+          "title": "取消强制管理员兼容性标记",
+          "detail": "右键 exe → 属性 → 兼容性，取消“以管理员身份运行此程序”，同时确认“更改所有用户的设置”里也取消。"
+        },
+        {
+          "title": "保持启动器与游戏权限一致",
+          "detail": "Steam/Epic 与游戏用同一权限级别启动，别一个管理员一个普通，避免反作弊 IPC 失败。"
+        },
+        {
+          "title": "把游戏移出受保护目录",
+          "detail": "装到 D:\\Games 这类用户可控目录，能一次性消除大量“要权限才能存档”的问题。"
+        },
+        {
+          "title": "修复目录 ACL",
+          "detail": "若报访问被拒，给游戏目录授予当前用户修改权限，而不是靠管理员绕过。"
+        }
+      ],
+      "keywords": [
+        "管理员权限",
+        "以管理员身份运行",
+        "UAC",
+        "Access is denied",
+        "提权"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "权限"
+      ]
+    },
+    {
+      "id": "game-launcher-non-ascii-path",
+      "category": "game",
+      "title": "安装路径含中文或特殊字符导致启动失败",
+      "codes": [
+        "路径含中文",
+        "The system cannot find the path specified",
+        "路径中有非法字符",
+        "安装路径 特殊字符 启动失败",
+        "游戏路径 乱码",
+        "Cannot open file"
+      ],
+      "severity": "medium",
+      "plain": "路径里有中文或怪符号，老引擎读文件直接读不到。",
+      "meaning": "不少游戏引擎和第三方库仍用 ANSI 编码拼路径，遇到中文、日文、emoji、& 号、方括号就会打开失败，报错却是“找不到文件”这类误导性文字。表现很杂：能启动但读不到存档、MOD 加载失败、贴图变紫、或直接 Failed to start。判断方法很简单——换到纯英文路径就好，就是它。",
+      "causes": [
+        "引擎/插件用 ANSI API 处理路径，非 ASCII 字符被转成问号",
+        "用户名本身含中文，导致 %USERPROFILE% 路径带中文",
+        "路径过长（超过 260 字符）或含 & % # 等保留字符",
+        "压缩包解压时用了错误代码页，文件名变乱码",
+        "启动器把带空格的路径拼接时没加引号"
+      ],
+      "fixes": [
+        {
+          "title": "把游戏移到纯英文短路径",
+          "detail": "目标形如 D:\\Games\\GameName，不含空格与符号；Steam 用“移动安装文件夹”功能搬库，不必重下。"
+        },
+        {
+          "title": "改 Windows 区域设置为 UTF-8",
+          "detail": "控制面板 → 区域 → 管理 → 更改系统区域设置，勾选“Beta: 使用 Unicode UTF-8 提供全球语言支持”，重启后多数路径问题消失。"
+        },
+        {
+          "title": "检查用户名与存档路径",
+          "detail": "若用户名是中文，部分游戏的存档目录会带中文，可在游戏内或用工具把 Saved 指到英文路径。"
+        },
+        {
+          "title": "重新用正确代码页解压",
+          "detail": "用 7-Zip 并指定代码页重新解压，避免文件名乱码后被当成非法字符。"
+        }
+      ],
+      "keywords": [
+        "中文路径",
+        "特殊字符",
+        "路径过长",
+        "找不到路径",
+        "乱码"
+      ],
+      "tags": [
+        "游戏",
+        "启动器",
+        "路径"
+      ]
+    },
+    {
+      "id": "game-runtime-msvcp140",
+      "category": "game",
+      "title": "缺少 MSVCP140.dll / VCRUNTIME140.dll",
+      "codes": [
+        "MSVCP140.dll",
+        "MSVCP140.dll 丢失",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll",
+        "The code execution cannot proceed because MSVCP140.dll was not found",
+        "找不到 MSVCP140.dll"
+      ],
+      "severity": "high",
+      "plain": "系统缺微软C++运行库，程序启动就被拦下。",
+      "meaning": "MSVCP140.dll 是 Visual C++ 2015-2022 运行库的 C++ 标准库部分，VCRUNTIME140.dll 是它的运行时核心。游戏用哪个版本的 VC++ 编译就必须有对应运行库，缺了会在进程加载阶段直接失败，报“找不到 XXX.dll，重新安装程序可能会解决此问题”。",
+      "causes": [
+        "系统从未安装 VC++ 2015-2022 运行库",
+        "只装了 x86 版，游戏是 x64（或反之）",
+        "运行库被优化/清理软件删掉",
+        "游戏目录自带的 dll 被杀软隔离",
+        "安装运行库时被杀软拦截导致半装状态"
+      ],
+      "fixes": [
+        {
+          "title": "装官方 VC++ 运行库（两个架构都装）",
+          "detail": "x64 和 x86 都装一遍，很多游戏仍依赖 32 位组件；装完重启再试。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "补装 x86 版本",
+          "detail": "如果装了 x64 还报同样错误，装的可能是 32 位游戏，再装 x86 运行库。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x86"
+        },
+        {
+          "title": "别从第三方网站下单个 dll",
+          "detail": "单文件 dll 常带毒且版本不匹配，一律装官方 redist 包解决依赖链。"
+        },
+        {
+          "title": "修复系统组件",
+          "detail": "装完仍缺就修复系统映像与系统文件，排除组件存储损坏。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        }
+      ],
+      "keywords": [
+        "MSVCP140.dll",
+        "VCRUNTIME140.dll",
+        "VC++运行库",
+        "找不到dll",
+        "缺少运行库"
+      ],
+      "tags": [
+        "游戏",
+        "运行库"
+      ]
+    },
+    {
+      "id": "game-runtime-xinput1-3",
+      "category": "game",
+      "title": "缺少 XINPUT1_3.dll 手柄组件",
+      "codes": [
+        "XINPUT1_3.dll",
+        "XINPUT1_3.dll 丢失",
+        "XInput1_3.dll was not found",
+        "XINPUT1_4.dll",
+        "0x8007007e XINPUT",
+        "找不到 XINPUT1_3.dll"
+      ],
+      "severity": "high",
+      "plain": "缺老版手柄接口，游戏一启动就说找不到它。",
+      "meaning": "XINPUT1_3.dll 属于 DirectX 最终用户运行时（老 DX9 时代组件），系统自带的是 XINPUT1_4.dll，两者不通用。老游戏或用了老中间件的游戏会硬依赖 1_3，缺了就启动失败——即使你根本不用手柄。解决办法是装完整的 DirectX 运行时，而不是把 dll 丢进游戏目录。",
+      "causes": [
+        "系统只有 XINPUT1_4.dll，没装 DirectX 最终用户运行时",
+        "只装了精简版系统/Ghost 系统，DX 组件被裁掉",
+        "游戏目录的 dll 被杀软隔离",
+        "装了较新的 DirectX 但老组件被清理工具删了",
+        "Windows N/KN 版本缺媒体功能包（连带部分 DX 组件）"
+      ],
+      "fixes": [
+        {
+          "title": "安装 DirectX 最终用户运行时",
+          "detail": "装微软官方 DirectX End-User Runtime（dxwebsetup），它会补齐 XINPUT1_3、d3dx9 等一整套老组件。",
+          "cmd": "winget install Microsoft.DirectX"
+        },
+        {
+          "title": "装完重启再试",
+          "detail": "DX 组件注册后需要重启才完全生效，别装完立刻反复启动游戏。"
+        },
+        {
+          "title": "补 Windows 媒体功能包",
+          "detail": "如果是 Windows N 版，装对应版本的 Media Feature Pack，部分 DX 相关组件依赖它。"
+        },
+        {
+          "title": "不要手动放单个 dll",
+          "detail": "第三方 dll 版本不匹配会引发新的 0xc000007b，统一用官方安装包解决。"
+        }
+      ],
+      "keywords": [
+        "XINPUT1_3.dll",
+        "手柄组件",
+        "DirectX运行时",
+        "找不到dll",
+        "0x8007007e"
+      ],
+      "tags": [
+        "游戏",
+        "运行库"
+      ]
+    },
+    {
+      "id": "game-runtime-d3dx9-43",
+      "category": "game",
+      "title": "缺少 d3dx9_43.dll",
+      "codes": [
+        "d3dx9_43.dll",
+        "d3dx9_43.dll 丢失",
+        "d3dx9_43.dll was not found",
+        "d3dx9_",
+        "D3DX9",
+        "找不到 d3dx9_43.dll"
+      ],
+      "severity": "high",
+      "plain": "缺老版DX9辅助库，老游戏因此起不来。",
+      "meaning": "d3dx9_43.dll 是 DirectX 9 的 D3DX 辅助库（43 对应 2010 年 6 月版），微软早已停止随系统分发，只在 DirectX 最终用户运行时里打包。很多 2010 年前后的游戏、以及用 DX9 做 2D 界面的现代游戏仍依赖它，缺了就报“找不到 d3dx9_43.dll”。",
+      "causes": [
+        "系统未安装 DirectX 最终用户运行时",
+        "装了 DX12 就以为 DX9 组件齐全（两者独立）",
+        "精简系统删除了 SysWOW64 下的 DX9 组件",
+        "游戏从别的机器拷来，未装运行库",
+        "清理软件把 DX 缓存与老组件一起删了"
+      ],
+      "fixes": [
+        {
+          "title": "装 DirectX 最终用户运行时",
+          "detail": "运行微软 dxwebsetup 或离线包，会把 d3dx9_24 到 43 全部补齐，装完重启。",
+          "cmd": "winget install Microsoft.DirectX"
+        },
+        {
+          "title": "确认 32/64 位组件都在",
+          "detail": "32 位游戏读 SysWOW64，64 位读 System32；只补一边仍会报错，用官方包一次装全。"
+        },
+        {
+          "title": "修复系统映像",
+          "detail": "组件存储损坏时 DX 安装会静默失败，先修复再重装。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        },
+        {
+          "title": "改用兼容层或更新版游戏",
+          "detail": "极老游戏可在兼容性里设 Windows 7 模式，或使用社区补丁替换为 DX11 渲染。"
+        }
+      ],
+      "keywords": [
+        "d3dx9_43.dll",
+        "DX9",
+        "DirectX",
+        "找不到dll",
+        "老游戏"
+      ],
+      "tags": [
+        "游戏",
+        "运行库"
+      ]
+    },
+    {
+      "id": "game-runtime-physxloader",
+      "category": "game",
+      "title": "缺少 PhysXLoader.dll 物理引擎组件",
+      "codes": [
+        "PhysXLoader.dll",
+        "PhysXLoader.dll 丢失",
+        "PhysX",
+        "NVIDIA PhysX",
+        "找不到 PhysXLoader.dll",
+        "PhysXCore.dll"
+      ],
+      "severity": "medium",
+      "plain": "缺物理引擎的加载器，游戏一开就报找不到。",
+      "meaning": "PhysXLoader.dll 是 NVIDIA PhysX 运行时的入口，游戏启动时动态加载它来跑布料、破碎、粒子等物理效果。老游戏常自带旧版 PhysX 安装包，新系统未装就会缺这个 dll；即使你用 A 卡也一样要装，因为 PhysX 的 CPU 模式不依赖 NVIDIA 显卡。",
+      "causes": [
+        "系统未安装 NVIDIA PhysX 系统软件",
+        "游戏安装时跳过了自带的 PhysX 安装包",
+        "旧版 PhysX 与新驱动附带的版本冲突",
+        "精简系统删除了 Program Files (x86)\\NVIDIA Corporation\\PhysX",
+        "杀软隔离了 dll 文件"
+      ],
+      "fixes": [
+        {
+          "title": "装 PhysX 系统软件",
+          "detail": "到 NVIDIA 官网下载 PhysX System Software 安装，或运行游戏目录里 _CommonRedist/PhysX 下的安装包，装完重启。"
+        },
+        {
+          "title": "用游戏自带安装包最稳",
+          "detail": "游戏目录通常带对应版本的 PhysX msi，版本匹配度最好，别硬装最新版。"
+        },
+        {
+          "title": "确认安装路径存在",
+          "detail": "检查 C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common 是否有 dll，没有说明安装被拦。"
+        },
+        {
+          "title": "冲突时先卸载旧版",
+          "detail": "控制面板里卸载所有 PhysX 条目后重装一个版本，多版本共存会导致加载到错误的 dll。"
+        }
+      ],
+      "keywords": [
+        "PhysXLoader.dll",
+        "PhysX",
+        "物理引擎",
+        "找不到dll",
+        "NVIDIA"
+      ],
+      "tags": [
+        "游戏",
+        "运行库"
+      ]
+    },
+    {
+      "id": "game-runtime-0xc000007b",
+      "category": "game",
+      "title": "0xc000007b 应用程序无法正常启动",
+      "codes": [
+        "0xc000007b",
+        "The application was unable to start correctly (0xc000007b)",
+        "应用程序无法正常启动 0xc000007b",
+        "STATUS_INVALID_IMAGE_FORMAT",
+        "0xc000007b 游戏"
+      ],
+      "severity": "critical",
+      "plain": "32位和64位的东西混在一起，加载器直接罢工。",
+      "meaning": "0xc000007b 是 STATUS_INVALID_IMAGE_FORMAT 的常见表现：进程加载某个 dll 时发现位数不对或文件损坏。典型场景是 64 位游戏目录里被塞了 32 位 dll（常见于手动下载 dll“修复”、或旧汉化补丁），也可能是 VC++ 运行库只装了单架构。它和 0xc000012f 常一起出现，区别是 7b 更偏“格式/位数不匹配”。",
+      "causes": [
+        "手动往游戏目录塞了错误位数的 dll",
+        "VC++ 运行库只装了 x86 或只装了 x64",
+        "DirectX 组件版本不匹配（混装新旧 DX）",
+        "汉化/破解补丁替换了 32/64 位文件",
+        "系统文件损坏导致加载器解析映像失败"
+      ],
+      "fixes": [
+        {
+          "title": "清掉手工放入的 dll",
+          "detail": "删掉游戏目录里后来添加的 dll（尤其是从 dll 下载站拿的），再验证完整性恢复官方文件。"
+        },
+        {
+          "title": "两个架构的运行库都装",
+          "detail": "VC++ 2015-2022 的 x86 与 x64 同时安装，这是 7b 最高频的成因。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "重装 DirectX 运行时",
+          "detail": "跑官方 dxwebsetup 覆盖安装，修复混装的 DX 组件。",
+          "cmd": "winget install Microsoft.DirectX"
+        },
+        {
+          "title": "修复系统文件",
+          "detail": "系统映像损坏也会引发 7b，修复后再测一次。",
+          "cmd": "DISM /Online /Cleanup-Image /RestoreHealth"
+        }
+      ],
+      "keywords": [
+        "0xc000007b",
+        "应用程序无法正常启动",
+        "位数不匹配",
+        "INVALID_IMAGE_FORMAT",
+        "dll混装"
+      ],
+      "tags": [
+        "游戏",
+        "运行库",
+        "启动失败"
+      ]
+    },
+    {
+      "id": "game-symptom-silent-crash",
+      "category": "game",
+      "title": "闪退无报错（点开一秒就没了）",
+      "codes": [
+        "闪退无报错",
+        "游戏直接消失",
+        "秒退",
+        "进程消失无提示",
+        "Silent crash",
+        "游戏窗口一闪就关"
+      ],
+      "severity": "high",
+      "plain": "窗口一闪就没了，连错误框都不给。",
+      "meaning": "闪退无提示说明进程在异常处理装起来之前就死了，或者崩溃上报被静默。常见于：缺 DLL 导致加载阶段失败、反作弊拒绝启动、显卡设备创建失败、被杀软直接终止。因为没弹窗，唯一线索在事件查看器的应用程序错误 1000/1001 和游戏自己的日志目录里。",
+      "causes": [
+        "缺运行库或 DLL，进程在入口点前就退出",
+        "反作弊初始化失败，主动静默退出",
+        "杀毒软件把 exe 判为可疑并终止",
+        "显卡驱动在创建 D3D 设备时失败",
+        "游戏目录权限不足，无法初始化日志与配置文件"
+      ],
+      "fixes": [
+        {
+          "title": "查事件查看器定位退出原因",
+          "detail": "看应用程序日志里同一时间的 Application Error / .NET Runtime 记录，错误模块名和异常代码直接指出问题所在。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000} -MaxEvents 20"
+        },
+        {
+          "title": "手动跑 exe 看有没有控制台输出",
+          "detail": "用命令行在游戏目录运行主 exe，很多引擎会把缺失 DLL 或初始化错误打到控制台；也可在 Steam 启动项加 -log 生成日志。"
+        },
+        {
+          "title": "补齐运行库与 DirectX",
+          "detail": "一次把 VC++ 双架构与 DirectX 运行时装齐，这是无提示闪退最常见的两个原因。",
+          "cmd": "winget install Microsoft.VCRedist.2015+.x64"
+        },
+        {
+          "title": "临时关闭杀软做对照",
+          "detail": "把游戏目录加入排除项后重启游戏；若不再闪退，就去保护历史里查被拦的记录。"
+        },
+        {
+          "title": "验证完整性并清本地配置",
+          "detail": "验证游戏文件，再删掉 Saved/Config 让设置重建，排除坏配置导致的启动崩溃。"
+        }
+      ],
+      "keywords": [
+        "闪退",
+        "无报错",
+        "秒退",
+        "进程消失",
+        "静默崩溃"
+      ],
+      "tags": [
+        "游戏",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-symptom-black-screen-audio",
+      "category": "game",
+      "title": "黑屏但有声音",
+      "codes": [
+        "黑屏有声音",
+        "游戏黑屏",
+        "Black screen",
+        "有声音没画面",
+        "进游戏后黑屏",
+        "只显示鼠标"
+      ],
+      "severity": "high",
+      "plain": "游戏在跑也有声音，就是画面出不来。",
+      "meaning": "有声音说明进程活着、音频线程正常，问题集中在渲染链路的最后一段：全屏独占切换失败、分辨率/刷新率不匹配、显示器走了错误的输出口、或 HDR 与色彩格式不兼容。也常见于无边框窗口化时被其它窗口抢了前台，画面其实渲染到了不存在的显示面。",
+      "causes": [
+        "全屏独占模式切换失败（多显示器、HDR、缩放比例干扰）",
+        "分辨率或刷新率超出显示器/线材能力（如 4K 144 用 HDMI 2.0）",
+        "游戏输出到了独显接口但显示器接在核显口上（台式机插错口）",
+        "显卡驱动 HDR/10bit 设置与游戏冲突",
+        "覆盖层或录屏钩子阻塞了 Present 调用"
+      ],
+      "fixes": [
+        {
+          "title": "切无边框窗口化",
+          "detail": "用启动参数 -windowed -noborder（UE 系）或改配置文件把全屏改成窗口化，先确认能不能出画面。"
+        },
+        {
+          "title": "降分辨率与刷新率",
+          "detail": "把分辨率和刷新率降到显示器与线材确定支持的值（如 1080p 60），排除带宽不足导致的空画面。"
+        },
+        {
+          "title": "检查显示器接线与输出口",
+          "detail": "台式机显示器必须接在独立显卡的接口上；笔记本切独显直连模式；换一根确认好的 DP/HDMI 线。"
+        },
+        {
+          "title": "关闭 HDR 与覆盖层",
+          "detail": "系统设置里关 HDR，退出 Discord/GeForce 覆盖与录屏，再启动游戏看画面是否回来。"
+        },
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "DDU 卸载后装官网驱动；驱动层 Present 失败是黑屏有声音的经典成因。"
+        }
+      ],
+      "keywords": [
+        "黑屏",
+        "有声音",
+        "没画面",
+        "全屏独占",
+        "HDR"
+      ],
+      "tags": [
+        "游戏",
+        "显示"
+      ]
+    },
+    {
+      "id": "game-symptom-stuck-loading",
+      "category": "game",
+      "title": "卡在加载界面",
+      "codes": [
+        "卡在加载界面",
+        "一直加载",
+        "Loading 无限转圈",
+        "加载卡住",
+        "Stuck on loading screen",
+        "进度条不动"
+      ],
+      "severity": "medium",
+      "plain": "进度条走到一半不动了，其实是在等资源或网络。",
+      "meaning": "加载阶段主要是读 pak/资源文件、编译着色器、等平台服务（存档云同步、反作弊握手、登录服务器）返回。卡住不动通常意味着其中一步超时或死锁：磁盘读太慢、着色器在后台编、或网络请求没有超时兜底。判断依据是看磁盘和网络有没有活动。",
+      "causes": [
+        "机械硬盘读取大 pak 极慢，看起来像卡死",
+        "首次启动在后台编译着色器（CPU 占满但界面不动）",
+        "云存档同步/登录服务器连不上，没有超时兜底",
+        "反作弊握手未完成，加载被挂起",
+        "MOD 或损坏的存档让加载逻辑死循环"
+      ],
+      "fixes": [
+        {
+          "title": "先看资源管理器有没有读写",
+          "detail": "卡住时看磁盘与网络是否有活动：有读写就是慢（等），完全静止就是死锁（要处理）。"
+        },
+        {
+          "title": "断网测试是否卡在联网步骤",
+          "detail": "临时断网或退出平台客户端再启动，能进说明卡在登录/云同步，之后单独排查网络与代理。"
+        },
+        {
+          "title": "首次编译着色器就耐心等",
+          "detail": "UE/新驱动首次启动会编译着色器，CPU 占用高是正常现象，给它 5-15 分钟别强杀。"
+        },
+        {
+          "title": "移除 MOD 并验证文件",
+          "detail": "把 MOD 目录移出、验证完整性，损坏或版本不符的资产会让加载逻辑卡死。"
+        },
+        {
+          "title": "把游戏迁到 SSD",
+          "detail": "机械盘跑现代游戏加载几十秒甚至更久，迁到 NVMe 后卡加载问题常直接消失。"
+        }
+      ],
+      "keywords": [
+        "卡加载",
+        "无限加载",
+        "进度条不动",
+        "loading",
+        "着色器编译"
+      ],
+      "tags": [
+        "游戏",
+        "加载"
+      ]
+    },
+    {
+      "id": "game-symptom-crash-on-launch",
+      "category": "game",
+      "title": "一进游戏就崩（主菜单前后）",
+      "codes": [
+        "进游戏就崩",
+        "进入主菜单崩溃",
+        "开始新游戏崩溃",
+        "加载完就闪退",
+        "Crash on startup",
+        "过场动画崩溃"
+      ],
+      "severity": "high",
+      "plain": "菜单能看，一点开始或一进场景就炸。",
+      "meaning": "能进菜单说明引擎和显卡基本没问题，崩溃发生在真正加载游戏世界的时候：要读大量资产、初始化物理与音频、创建渲染目标。这类崩溃高度可复现且位置固定，通常指向某个具体资源损坏、显存不足、或某个 MOD/插件在场景加载时初始化失败。",
+      "causes": [
+        "某个场景资产损坏，加载到它就崩",
+        "显存不足，创建大尺寸渲染目标失败",
+        "过场视频解码器缺失（媒体基础组件不全）",
+        "MOD 或插件依赖的类/资源不存在",
+        "音频设备初始化失败（切换过默认输出设备）"
+      ],
+      "fixes": [
+        {
+          "title": "验证完整性优先",
+          "detail": "先验证游戏文件，场景资产损坏是最常见的固定位置崩溃原因。"
+        },
+        {
+          "title": "降画质与分辨率验证显存",
+          "detail": "把纹理、阴影、分辨率降一档，若不再崩就是显存不够，按显卡档位调预设。"
+        },
+        {
+          "title": "关 MOD 与过场视频跳过",
+          "detail": "移除 MOD 并尝试跳过开场动画；视频解码失败时会表现为进入场景瞬间崩溃。"
+        },
+        {
+          "title": "查崩溃日志的具体资源名",
+          "detail": "UE 看 Saved/Crashes 日志里最后加载的资产路径，Unity 看 Player.log 最后一个 LoadScene，能直接指出坏文件。"
+        },
+        {
+          "title": "换默认音频输出",
+          "detail": "把默认播放设备切回板载扬声器，拔掉蓝牙耳机再进游戏，排除音频初始化崩溃。"
+        }
+      ],
+      "keywords": [
+        "进游戏崩溃",
+        "加载崩溃",
+        "开场崩溃",
+        "固定位置崩溃",
+        "显存不足"
+      ],
+      "tags": [
+        "游戏",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-symptom-tdr",
+      "category": "game",
+      "title": "玩一段时间就崩（TDR 显卡超时）",
+      "codes": [
+        "玩一会儿就崩",
+        "游戏运行一段时间崩溃",
+        "TDR",
+        "Display driver stopped responding and has recovered",
+        "显示驱动程序已停止响应并且已恢复",
+        "Timeout Detection and Recovery",
+        "Event ID 4101"
+      ],
+      "severity": "high",
+      "plain": "跑十几分钟后固定崩，其实是显卡被系统复位了。",
+      "meaning": "Windows 的 TDR 机制会在 GPU 一批命令超过约 2 秒没完成时强行复位驱动，游戏随即丢失设备并崩溃。它是个保护机制，触发说明 GPU 真的卡住了：过热降频失败、超频不稳、供电跌落、驱动 bug。事件日志里会有 Display 来源的 4101 事件，这条比游戏报错更能定性。",
+      "causes": [
+        "显卡超频或功耗墙设置不稳，长时间负载后出错",
+        "散热不良，GPU/显存温度过高触发降频失败",
+        "电源功率不足或老化，峰值负载电压跌落",
+        "驱动 bug（新驱动在特定引擎上更易触发）",
+        "显存不足导致换页风暴，GPU 长时间等待"
+      ],
+      "fixes": [
+        {
+          "title": "确认是 TDR（查 4101 事件）",
+          "detail": "事件查看器系统日志筛 Display 来源，看到“显示驱动程序已停止响应并已恢复”就是 TDR，按硬件稳定性方向处理。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System';Id=4101} -MaxEvents 10"
+        },
+        {
+          "title": "恢复默认频率并降功耗",
+          "detail": "关掉所有超频，功耗上限拉回 100% 甚至 90%，风扇曲线调激进，再跑同一场景对比崩溃时间。"
+        },
+        {
+          "title": "延长 TDR 超时",
+          "detail": "把 TdrDelay 设为 10 秒，可救回“渲染负载重被判超时”的假 TDR；改完必须重启。",
+          "cmd": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\" /v TdrDelay /t REG_DWORD /d 10 /f"
+        },
+        {
+          "title": "清灰换硅脂并检查电源",
+          "detail": "温度长期 85℃ 以上先做散热维护；整机功耗接近电源额定值时换更大功率电源。"
+        },
+        {
+          "title": "回退驱动版本",
+          "detail": "换回上一个稳定版驱动，新版驱动在某引擎上触发 TDR 的情况并不少见。"
+        }
+      ],
+      "keywords": [
+        "TDR",
+        "玩一会儿崩",
+        "显示驱动程序停止响应",
+        "4101",
+        "显卡超时"
+      ],
+      "tags": [
+        "游戏",
+        "显卡",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "game-symptom-multiplayer-disconnect",
+      "category": "game",
+      "title": "联机时掉线报错",
+      "codes": [
+        "联机掉线",
+        "Connection lost",
+        "Disconnected from server",
+        "与服务器连接中断",
+        "Network timeout",
+        "Packet loss",
+        "高 ping 掉线"
+      ],
+      "severity": "medium",
+      "plain": "单机能玩，一联机就断，问题在网络链路。",
+      "meaning": "联机掉线是“客户端与服务器心跳超时”的结果，可能出在本地网络（丢包、NAT 类型差、Wi-Fi 抖动）、运营商路由、或服务器侧。游戏报错文案通常只写 Connection lost，不区分原因，所以要自己分层测：先看是不是所有游戏都掉，再看是不是只有某个服务器掉。",
+      "causes": [
+        "Wi-Fi 信号差或 2.4G 频段干扰导致丢包",
+        "NAT 类型严格 / 双重 NAT（光猫拨号 + 路由器再拨号）",
+        "加速器节点不稳或与游戏服务器线路不匹配",
+        "网卡驱动节能设置导致间歇断流",
+        "防火墙或杀软拦截了游戏 UDP 端口"
+      ],
+      "fixes": [
+        {
+          "title": "先换有线并单机复测",
+          "detail": "用网线直连路由，跑一局看是否还掉；有线稳定就说明是 Wi-Fi 问题，优先解决信号与信道。"
+        },
+        {
+          "title": "持续 ping 判断丢包位置",
+          "detail": "同时 ping 网关与公网地址，网关就丢说明本地链路，公网丢说明运营商或路由，据此找责任段。",
+          "cmd": "ping -n 60 223.5.5.5"
+        },
+        {
+          "title": "消除双重 NAT",
+          "detail": "光猫改桥接由路由器拨号，或把游戏主机/PC 放进 DMZ、开启 UPnP，改善 NAT 类型。"
+        },
+        {
+          "title": "关网卡节能与防火墙拦截",
+          "detail": "设备管理器里网卡属性取消“允许计算机关闭此设备以节省电源”，并给游戏放行防火墙。"
+        }
+      ],
+      "keywords": [
+        "掉线",
+        "联机",
+        "Connection lost",
+        "丢包",
+        "NAT"
+      ],
+      "tags": [
+        "游戏",
+        "网络"
+      ]
+    },
+    {
+      "id": "game-symptom-memory-cannot-be-read",
+      "category": "game",
+      "title": "该内存不能为 read / written",
+      "codes": [
+        "该内存不能为 read",
+        "该内存不能为 written",
+        "0x00000000 内存不能为read",
+        "The instruction at 0x referenced memory at 0x",
+        "The memory could not be read",
+        "内存不能为written"
+      ],
+      "severity": "high",
+      "plain": "老式弹窗：程序碰了不属于它的内存。",
+      "meaning": "这是 Windows 的旧式访问冲突提示，等价于 0xc0000005：进程读写了一个无效或已释放的地址。在游戏场景里，最常见来源是内存条不稳（超频/XMP）、MOD 或补丁越界、以及被杀软/注入软件改过的内存页。两个地址都值得看：指令地址指向出错的模块，目标地址 0x00000000 说明是空指针。",
+      "causes": [
+        "内存超频/XMP 不稳定，高负载下数据被踩",
+        "MOD、修改器或破解补丁越界写内存",
+        "游戏文件版本不匹配，指针表错位",
+        "杀毒/注入型软件改写进程内存页",
+        "内存条接触不良或单条故障"
+      ],
+      "fixes": [
+        {
+          "title": "先关超频跑内存检测",
+          "detail": "BIOS 里关 XMP/EXPO 用默认频率，跑 Windows 内存诊断或 MemTest86 一轮，报错就是内存条问题。",
+          "cmd": "mdsched.exe"
+        },
+        {
+          "title": "移除 MOD 与修改器",
+          "detail": "把 MOD、Cheat Engine、风灵月影类工具全部关掉，再复现同一操作。"
+        },
+        {
+          "title": "验证完整性还原文件",
+          "detail": "补丁替换过的 dll/exe 会让指针表错位，验证后回到官方版本。"
+        },
+        {
+          "title": "重新插拔内存条",
+          "detail": "断电后拔出内存，用橡皮擦金手指、换插槽（优先 A2/B2），单条交替测试定位坏条。"
+        }
+      ],
+      "keywords": [
+        "内存不能为read",
+        "内存不能为written",
+        "0xc0000005",
+        "访问冲突",
+        "内存报错"
+      ],
+      "tags": [
+        "游戏",
+        "内存",
+        "崩溃"
+      ]
+    }
+  ]
+}

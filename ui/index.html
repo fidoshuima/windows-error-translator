@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Windows报错人话翻译器 · by fidoshuima</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<!-- 先定主题再渲染，避免浅色系统上闪一下深色 -->
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('wet-theme');
+    if (saved !== 'light' && saved !== 'dark') {
+      saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.dataset.theme = saved;
+  } catch (e) {
+    document.documentElement.dataset.theme = 'light';
+  }
+})();
+</script>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ 图标精灵 ============ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 5h9M8.5 5v2c0 3.5-2 6.5-5 8"/><path d="M6 11c1.2 2.6 3.4 4.4 6 5"/><path d="M12.5 20l4-10 4 10"/><path d="M14.2 16.5h4.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H19v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H19v3H6.5A2.5 2.5 0 014 18.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.2v2M12 18.8v2M4.8 7.9l1.7 1M17.5 15.1l1.7 1M4.8 16.1l1.7-1M17.5 8.9l1.7-1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 019.5 4 8.5 8.5 0 1020 14.5z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.5M8 8l4-3.5L16 8"/><path d="M4.5 15v3A2.5 2.5 0 007 20.5h10a2.5 2.5 0 002.5-2.5v-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5V4a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 4v.5"/><path d="M8.5 11h7M8.5 15h4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V5.2A1.2 1.2 0 0110.2 4h3.6A1.2 1.2 0 0115 5.2V7"/><path d="M6.5 7l.8 11.2A2.3 2.3 0 009.6 20.5h4.8a2.3 2.3 0 002.3-2.3L17.5 7"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6L5.7 9.8l4.6-1.7z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M15.5 8.5V6.4A2.4 2.4 0 0013.1 4H6.4A2.4 2.4 0 004 6.4v6.7a2.4 2.4 0 002.4 2.4h2.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4.2"/><circle cx="12" cy="17.2" r=".85" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M8.5 5.5l6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="M15.6 15.6l4.4 4.4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 3.5 4-3.5"/><path d="M4.5 19.5h15"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7A2 2 0 005 5.5v13a2 2 0 002 2h10a2 2 0 002-2V9z"/><path d="M13.5 3.5V9H19"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1"/><path d="M19 4.5V9h-4.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21v-6.5"/><path d="M8.5 3.5h7l-1 5 3 3.5H6.5l3-3.5z"/></symbol>
+</svg>
+
+<div class="bg-photo" id="bg-photo" aria-hidden="true"></div>
+<div class="bg-scrim" id="bg-scrim" aria-hidden="true"></div>
+
+<div class="app">
+
+  <!-- ============ 侧栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4285F4"/><stop offset="1" stop-color="#1967D2"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#lg)" opacity=".14"/>
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="none" stroke="url(#lg)" stroke-width="1.2"/>
+          <path d="M9 11.5h6.2M12.2 11.5v1.6c0 3-1.6 5.4-4.2 6.9" stroke="#4285F4" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path d="M10.5 16.5c1 2 2.6 3.4 4.6 4" stroke="#8AB4F8" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path d="M17.4 23l3.4-8.4L24.2 23" stroke="#1967D2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M18.9 20.1h3.8" stroke="#4285F4" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">报错人话翻译器</span>
+        <span class="brand-sub">Windows · <span id="brand-version">v1.0.0</span></span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="home"><svg class="ic"><use href="#i-translate"/></svg><span>翻译</span></button>
+      <button class="nav-item" data-view="kb"><svg class="ic"><use href="#i-book"/></svg><span>知识库</span><b class="nav-tag" id="kb-count">0</b></button>
+      <button class="nav-item" data-view="history"><svg class="ic"><use href="#i-clock"/></svg><span>历史</span><b class="nav-tag" id="his-count">0</b></button>
+      <button class="nav-item" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></button>
+      <button class="nav-item" data-view="about"><svg class="ic"><use href="#i-info"/></svg><span>关于</span></button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="dev-card">
+        <div class="avatar">f</div>
+        <div class="dev-meta">
+          <span class="dev-name">fidoshuima</span>
+          <span class="dev-role">开发者 · 独立维护</span>
+        </div>
+      </div>
+      <div class="local-badge"><svg class="ic"><use href="#i-shield"/></svg> 全本地运行，零上传</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb" id="crumb">翻译</div>
+      <div class="top-actions">
+        <div class="status-pill" id="ai-pill" title="AI 复述状态">
+          <span class="pill-dot"></span><span id="ai-pill-text">AI 未启用</span>
+        </div>
+        <button class="icon-btn" id="btn-theme" title="切换主题 (T)">
+          <svg class="ic" id="theme-icon"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="viewport" id="viewport">
+
+      <!-- ---------------- 翻译 ---------------- -->
+      <section class="view active" id="view-home">
+        <div class="hero">
+          <div class="hero-eyebrow"><span class="pulse"></span> 离线知识库 <b id="hero-kb">0</b> 条 · 不联网也能用</div>
+          <h1>把 Windows 报错<br /><span class="grad">翻译成人话</span></h1>
+          <p class="hero-sub">粘一段报错、拖一个 <code>.dmp</code> / <code>.evtx</code> 文件，直接告诉你：哪儿坏了、要不要慌、下一步点哪里。</p>
+        </div>
+
+        <div class="composer card" id="composer">
+          <div class="dropzone-hint" id="drop-hint">
+            <svg class="ic big"><use href="#i-upload"/></svg>
+            <span>松手，剩下的交给它</span>
+          </div>
+          <textarea id="input" spellcheck="false" placeholder="在这里粘贴报错信息，例如：
+STOP: 0x0000000A (0x0000000000000008, 0x0000000000000002, ...)
+0x80070005 拒绝访问
+事件 41 Kernel-Power 意外关机…"></textarea>
+
+          <div class="composer-bar">
+            <div class="bar-left">
+              <button class="ghost" id="btn-file"><svg class="ic"><use href="#i-upload"/></svg>文件</button>
+              <button class="ghost" id="btn-paste"><svg class="ic"><use href="#i-paste"/></svg>粘贴</button>
+              <button class="ghost" id="btn-clear"><svg class="ic"><use href="#i-trash"/></svg>清空</button>
+              <span class="char-count" id="char-count">0 字</span>
+            </div>
+            <div class="bar-right">
+              <label class="switch" for="use-ai" title="启用后把结论交给大模型复述一遍">
+                <input type="checkbox" id="use-ai" />
+                <span class="track"><span class="knob"></span></span>
+                <span class="switch-label">AI 复述</span>
+              </label>
+              <button class="primary" id="btn-analyze">
+                <svg class="ic"><use href="#i-translate"/></svg>
+                <span>开始翻译</span>
+                <kbd>Ctrl ↵</kbd>
+              </button>
+            </div>
+          </div>
+          <input type="file" id="file-input" hidden multiple accept=".dmp,.mdmp,.hdmp,.evtx,.wer,.log,.txt,.json,.xml,.csv,.bak" />
+        </div>
+
+        <div class="samples" id="samples"></div>
+
+        <div class="result-area" id="result"></div>
+
+        <div class="card sysbar" id="sysbar">
+          <div class="sysbar-head">
+            <div class="sysbar-title"><svg class="ic"><use href="#i-cpu"/></svg> 本机快照 <span class="muted" id="sys-summary"></span></div>
+            <button class="ghost tiny" id="btn-sys-refresh"><svg class="ic"><use href="#i-refresh"/></svg>刷新</button>
+          </div>
+          <div class="sys-grid" id="sys-grid"></div>
+        </div>
+
+        <footer class="page-foot">Windows报错人话翻译器 · 开发者 <b>fidoshuima</b> · MIT License · 数据不出本机</footer>
+      </section>
+
+      <!-- ---------------- 知识库 ---------------- -->
+      <section class="view" id="view-kb">
+        <div class="page-head">
+          <div>
+            <h2>本地知识库</h2>
+            <p>全部离线索引：蓝屏停止码、Win32 / HRESULT / NTSTATUS、事件日志 ID、硬件症状。点任意条目即可套用分析。</p>
+          </div>
+          <div class="search">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input id="kb-search" placeholder="搜 0x0000000A / 蓝屏 / 权限 / 41 …" spellcheck="false" />
+          </div>
+        </div>
+        <div class="kb-grid" id="kb-list"></div>
+      </section>
+
+      <!-- ---------------- 历史 ---------------- -->
+      <section class="view" id="view-history">
+        <div class="page-head">
+          <div>
+            <h2>分析历史</h2>
+            <p>完全存在本机 sqlite 里，可以随时删干净。</p>
+          </div>
+          <div class="head-actions">
+            <div class="search">
+              <svg class="ic"><use href="#i-search"/></svg>
+              <input id="his-search" placeholder="搜历史记录…" spellcheck="false" />
+            </div>
+            <button class="ghost danger" id="btn-his-clear"><svg class="ic"><use href="#i-trash"/></svg>清空</button>
+          </div>
+        </div>
+        <div class="his-list" id="his-list"></div>
+      </section>
+
+      <!-- ---------------- 设置 ---------------- -->
+      <section class="view" id="view-settings">
+        <div class="page-head">
+          <div>
+            <h2>设置</h2>
+            <p>AI 是可选的。不配它，软件照样能用；配了它，结论会多一段更顺口的复述。</p>
+          </div>
+        </div>
+
+        <div class="settings-wrap">
+          <div class="card settings-card">
+            <div class="card-head">
+              <h3><svg class="ic"><use href="#i-sparkles"/></svg> AI 复述（可选）</h3>
+              <label class="switch" for="set-ai-enabled">
+                <input type="checkbox" id="set-ai-enabled" />
+                <span class="track"><span class="knob"></span></span>
+                <span class="switch-label" id="set-ai-enabled-label">已关闭</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="set-base-url">接口地址（OpenAI 兼容）</label>
+              <input id="set-base-url" placeholder="https://api.deepseek.com/v1" spellcheck="false" />
+              <div class="preset-row" id="preset-row">
+                <button class="chip tiny" data-preset="deepseek">DeepSeek</button>
+                <button class="chip tiny" data-preset="openai">OpenAI</button>
+                <button class="chip tiny" data-preset="ollama">本地 Ollama</button>
+                <button class="chip tiny" data-preset="lmstudio">LM Studio</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="set-model">模型名</label>
+                <input id="set-model" placeholder="deepseek-chat" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label for="set-key">API Key</label>
+                <input id="set-key" type="password" placeholder="sk-…（只存在本机 sqlite）" spellcheck="false" autocomplete="off" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="set-temp">温度 <span class="muted" id="temp-val">0.3</span></label>
+                <input id="set-temp" type="range" min="0" max="1" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="set-timeout">超时（秒）</label>
+                <input id="set-timeout" type="number" min="5" max="180" step="5" />
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="primary" id="btn-save-ai"><svg class="ic"><use href="#i-check"/></svg>保存</button>
+              <button class="ghost" id="btn-test-ai">测试连接</button>
+              <span class="test-result" id="ai-test-result"></span>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-head">
+              <h3><svg class="ic"><use href="#i-grid"/></svg> 背景与配色</h3>
+              <label class="switch" for="set-accent-follow">
+                <input type="checkbox" id="set-accent-follow" />
+                <span class="track"><span class="knob"></span></span>
+                <span class="switch-label">配色跟随背景</span>
+              </label>
+            </div>
+            <div class="bg-grid" id="bg-grid"></div>
+            <input type="file" id="bg-file-input" hidden accept="image/*" />
+            <div class="row-actions" style="margin-top:12px">
+              <button class="ghost tiny" id="btn-bg-upload"><svg class="ic"><use href="#i-upload"/></svg>导入图片</button>
+              <button class="ghost tiny" id="btn-bg-refresh"><svg class="ic"><use href="#i-refresh"/></svg>刷新</button>
+            </div>
+            <div class="slider-row" style="margin-top:16px">
+              <label for="set-bg-opacity">图片不透明度</label>
+              <input type="range" id="set-bg-opacity" min="20" max="100" step="5" />
+              <output id="bg-opacity-val">100%</output>
+            </div>
+            <div class="slider-row">
+              <label for="set-bg-blur">图片模糊</label>
+              <input type="range" id="set-bg-blur" min="0" max="24" step="1" />
+              <output id="bg-blur-val">0px</output>
+            </div>
+            <div class="palette-hint" id="palette-hint"></div>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-gear"/></svg> 通用</h3></div>
+            <div class="field-row">
+              <div class="field">
+                <label for="set-theme">主题</label>
+                <select id="set-theme">
+                  <option value="auto">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="set-limit">历史保留条数</label>
+                <input id="set-limit" type="number" min="20" max="2000" step="20" />
+              </div>
+            </div>
+            <div class="setting-line">
+              <div>
+                <div class="line-title">分析时附带本机环境</div>
+                <div class="line-sub">会读取系统版本、内存、磁盘、显卡、最近错误事件，用来让结论更贴合这台机器。</div>
+              </div>
+              <label class="switch" for="set-sysinfo">
+                <input type="checkbox" id="set-sysinfo" />
+                <span class="track"><span class="knob"></span></span>
+              </label>
+            </div>
+            <div class="row-actions">
+              <button class="primary" id="btn-save-general"><svg class="ic"><use href="#i-check"/></svg>保存</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-doc"/></svg> 数据与隐私</h3></div>
+            <div class="kv-list" id="data-kv"></div>
+            <p class="fineprint">所有数据都在本机 <code id="db-path-text">%LOCALAPPDATA%\WindowsErrorTranslator</code>。分析过程不联网；只有在你打开「AI 复述」并保存了 Key 之后，才会把文本发给上面配置的接口。</p>
+            <div class="row-actions">
+              <button class="ghost danger" id="btn-wipe"><svg class="ic"><use href="#i-trash"/></svg>清空全部历史</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------- 关于 ---------------- -->
+      <section class="view" id="view-about">
+        <div class="about-wrap">
+          <div class="card about-hero">
+            <div class="about-logo">
+              <svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="url(#lg)" opacity=".14"/><rect x="1" y="1" width="30" height="30" rx="9" fill="none" stroke="url(#lg)" stroke-width="1.2"/><path d="M9 11.5h6.2M12.2 11.5v1.6c0 3-1.6 5.4-4.2 6.9" stroke="#4285F4" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M10.5 16.5c1 2 2.6 3.4 4.6 4" stroke="#8AB4F8" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M17.4 23l3.4-8.4L24.2 23" stroke="#1967D2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18.9 20.1h3.8" stroke="#4285F4" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h2>Windows报错人话翻译器</h2>
+            <p class="about-sub">Windows Error Translator · <span id="about-version">v1.0.0</span> · MIT License</p>
+            <div class="about-dev">
+              <div class="avatar lg">f</div>
+              <div>
+                <div class="dev-name lg">fidoshuima</div>
+                <div class="dev-role">开发者 / 独立维护</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-info"/></svg> 它为什么这样设计</h3></div>
+            <div class="prose">
+              <p><b>离线优先。</b>错误码识别、原因匹配、修复步骤全部来自本地知识库和规则引擎。断网、没账号、没 API Key，功能一个不少。</p>
+              <p><b>AI 只做复述。</b>大模型拿不到"决定权"——它只把已经确定的结论讲得更顺口，并被明确禁止编造新的错误码、驱动名和注册表路径。这样 AI 幻觉不会变成用户照着操作的错误指令。</p>
+              <p><b>看得见你的机器。</b>作为本地软件，它能读系统版本、内存、磁盘健康、最近的错误事件，把结论从"通用解释"变成"针对你这台机器"。这是在线问答做不到的。</p>
+              <p><b>零依赖。</b>后端只用 Python 标准库（http.server + sqlite3 + urllib），窗口用系统自带的 WebView2 内核。没有 Electron 那 150MB 运行时，也不需要 .NET 或管理员权限。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-grid"/></svg> 技术栈</h3></div>
+            <div class="stack-grid">
+              <div class="stack-item"><span class="stack-k">后端</span><span class="stack-v">Python 3 标准库 · http.server · sqlite3</span></div>
+              <div class="stack-item"><span class="stack-k">界面</span><span class="stack-v">原生 HTML / CSS / JS，无框架无构建</span></div>
+              <div class="stack-item"><span class="stack-k">窗口</span><span class="stack-v">Edge / WebView2 <code>--app</code> 模式</span></div>
+              <div class="stack-item"><span class="stack-k">引擎</span><span class="stack-v">信号抽取 + 语义 token 反查 + 加权排序</span></div>
+              <div class="stack-item"><span class="stack-k">AI</span><span class="stack-v">OpenAI 兼容 /chat/completions，可选</span></div>
+              <div class="stack-item"><span class="stack-k">数据</span><span class="stack-v"><span id="about-kb">0</span> 条本地知识条目</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-shield"/></svg> 许可</h3></div>
+            <div class="prose">
+              <p>MIT License · Copyright © 2026 <b>fidoshuima</b></p>
+              <p>可以自由使用、修改、分发、商用，保留版权声明即可。</p>
+            </div>
+          </div>
+
+          <footer class="page-foot">用 Python 写桌面软件，用大白话解释蓝屏。<br /><b>fidoshuima</b> 出品</footer>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<!-- 液态玻璃折射：VII-Cae/hyalite--liquid-glass (MIT)，见 NOTICE.md -->
+<script src="vendor/hyalite.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

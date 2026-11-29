@@ -1,0 +1,27 @@
+@echo off
+rem Debug launcher - keeps the console open so failures are visible.
+setlocal
+cd /d "%~dp0"
+title Windows Error Translator (debug)
+
+echo Starting with console output...
+echo.
+
+where /q python.exe
+if errorlevel 1 goto try_py
+python "%~dp0app.py" --debug
+goto done
+
+:try_py
+where /q py.exe
+if errorlevel 1 goto no_python
+py -3 "%~dp0app.py" --debug
+goto done
+
+:no_python
+powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACIAIgAKAFcAcgBpAHQAZQAtAEgAbwBzAHQAIAAiACAAIABbAFgAXQAgAKFsCWd+YjBSIABQAHkAdABoAG8AbgACMCIAIAAtAEYAbwByAGUAZwByAG8AdQBuAGQAQwBvAGwAbwByACAAUgBlAGQACgBXAHIAaQB0AGUALQBIAG8AcwB0ACAAIgAiAAoAVwByAGkAdABlAC0ASABvAHMAdAAgACIAIAAgACxnb4/2TupTAJeBiSAAUAB5AHQAaABvAG4AIAAzAC4AMQAwACAAFmL0ZtiaSHIsZwz/DU4Al4GJiVvFiPtOVU8sewlOuWWTXgIwIgAKAFcAcgBpAHQAZQAtAEgAbwBzAHQAIAAiACIACgBXAHIAaQB0AGUALQBIAG8AcwB0ACAAIgAgACAAC059jzBXQFca/2gAdAB0AHAAcwA6AC8ALwB3AHcAdwAuAHAAeQB0AGgAbwBuAC4AbwByAGcALwBkAG8AdwBuAGwAbwBhAGQAcwAvAHcAaQBuAGQAbwB3AHMALwAiAAoAVwByAGkAdABlAC0ASABvAHMAdAAgACIAIAAgAIlbxYj2ZfeL/lIJkCAAQQBkAGQAIABwAHkAdABoAG8AbgAuAGUAeABlACAAdABvACAAUABBAFQASAAgAAz/xYiMW82RsGXMU/tRLGeHZfZOc1PvUwIwIgAKAFcAcgBpAHQAZQAtAEgAbwBzAHQAIAAiACIACgBXAHIAaQB0AGUALQBIAG8AcwB0ACAAIgAgACAAglmcZ254mlvyXc9+xYiGTgz/94sodQwwL1SoUi0AA4zViy4AYgBhAHQADTALd3dRU0+lYhmVAjAiAAoAVwByAGkAdABlAC0ASABvAHMAdAAgACIAIgA=
+
+:done
+echo.
+echo Program exited.
+pause

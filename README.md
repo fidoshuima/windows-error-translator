@@ -1,0 +1,551 @@
+# Windows报错人话翻译器
+
+**Windows Error Translator** · 把 `STOP: 0x0000000A` 这种东西翻译成人话。
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Dependencies](https://img.shields.io/badge/dependencies-zero-4FD1A5?style=flat-square)](#零依赖)
+[![License](https://img.shields.io/badge/license-MIT-7C6CFF?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square&logo=windows&logoColor=white)](#)
+
+> 开发者：**fidoshuima** · 全本地运行 · 不联网也能用 · 零第三方依赖
+
+![浅色主题](docs/shot-bg-light.jpg)
+
+---
+
+## 这东西解决什么
+
+Windows 的报错信息对普通人来说约等于乱码：
+
+```
+STOP: 0x0000000A (0x0000000000000008, 0x0000000000000002, 0x0000000000000000, 0xFFFFF80012345678)
+```
+
+- 微软官方文档写的是给内核工程师看的，看不懂；
+- 搜索引擎给的是十年前的论坛帖，修法早失效了；
+- 问大模型，它可能编一个不存在的注册表路径让你去删。
+
+这个软件做的事情很简单：**把错误码拆开，查本地知识库，输出三句话——这是什么、要不要慌、现在点哪里。**
+
+---
+
+## 快速开始
+
+### 方式一：双击
+
+装好 Python 3.10+ 之后，直接双击 `启动.bat`。
+
+会弹出一个独立窗口（没有地址栏、没有标签页），关掉窗口就是退出。
+
+### 方式二：命令行
+
+```powershell
+python app.py
+```
+
+参数：
+
+| 参数 | 作用 |
+| --- | --- |
+| `--port 8080` | 指定端口 |
+| `--no-window` | 只起服务，不开窗口（想用浏览器访问时） |
+| `--browser` | 强制用默认浏览器打开 |
+| `--debug` | 打印后端日志 |
+
+### 方式三：从源码
+
+```powershell
+git clone <this-repo>
+cd windows-error-translator
+python app.py
+```
+
+**没有 `pip install`。** 没有 requirements.txt。因为一个都不用装。
+
+### 方式四：自己打包成 exe
+
+```powershell
+python -m pip install pyinstaller
+python build.py
+```
+
+产物两个，功能完全一样：
+
+| 产物 | 体积 | 说明 |
+| --- | --- | --- |
+| `dist\Windows报错人话翻译器.exe` | 15 MB | 单文件，双击即用，不需要装 Python |
+| `dist\Windows报错人话翻译器-便携版\` | 28 MB | 文件夹版，不用解压临时文件，启动更快 |
+
+单文件版首次启动会把资源解压到 `%TEMP%`（1–2 秒）。
+如果你的环境限制了临时目录写入（会报 `Could not create temporary directory`），用便携版。
+
+打包后可以用自带的验证脚本确认产物没问题：
+
+```powershell
+python tools/verify_exe.py        # 默认测便携版
+```
+
+它会启动 exe、检查知识库条数、界面资源、分析接口、游戏报错识别，共 13 项。
+
+想发到 GitHub 看 [docs/PUBLISH.md](docs/PUBLISH.md)，含 Release 附件上传的完整步骤。
+
+---
+
+## 能吃什么输入
+
+| 输入 | 举例 |
+| --- | --- |
+| 蓝屏停止码 | `STOP: 0x0000000A`、`IRQL_NOT_LESS_OR_EQUAL` |
+| Win32 错误码 | `5`、`0x80070005`、`拒绝访问` |
+| HRESULT / .NET | `0x80040154`、`0x800F081F` |
+| NTSTATUS | `0xC0000005`、`0xC000007B` |
+| 事件日志 | `事件 41`、`Event ID 1000`、`Display 4101` |
+| 崩溃转储 | 直接拖 `.dmp` / `.mdmp` / `.hdmp` 进来 |
+| 事件日志文件 | 拖 `.evtx` 进来 |
+| WER 报告 | 拖 `.wer` 进来 |
+| **游戏引擎崩溃** | `LowLevelFatalError`、`UnityPlayer.dll`、`Fatal error!` |
+| **图形 API 错误** | `DXGI_ERROR_DEVICE_REMOVED`、`0x887A0005`、`VK_ERROR_DEVICE_LOST` |
+| **.NET 异常** | `System.DllNotFoundException`、`BadImageFormatException` |
+| **反作弊 / 启动器** | `EasyAntiCheat`、`BattlEye`、`Application load error` |
+| WER 应用崩溃 | `Faulting application name` + `Faulting module name` |
+| 只给驱动名 | `nvlddmkm.sys 蓝屏了` |
+| 一段自然语言 | 「游戏一进就闪退」「进游戏黑屏但有声音」 |
+
+拖文件的时候会解析**转储头**，直接读出 bug check 码和四个参数，并从转储里捞出涉及的 `.sys` 驱动名——这是比截图更可靠的一手证据。
+
+### 软件和游戏的报错单独处理
+
+系统报错和游戏报错长得完全不一样：前者是错误码，后者往往是一段英文堆栈、
+一个引擎标记、或者一句"闪退"就没了。所以抽取器里加了两套专用规则：
+
+- **引擎标记**：`LowLevelFatalError` / `Fatal error!` / `Assertion failed` / `UnityPlayer.dll` / `Crash!!!`
+- **图形与运行时**：`DXGI_ERROR_*` / `D3DERR_*` / `VK_ERROR_*` / `System.*Exception`
+- **WER 字段**：`Faulting application name` 与 `Faulting module name`——这两个字段能直接回答"谁崩了"
+
+而且**手册会跟着语境换**。同样是"崩了"，系统蓝屏给的是转储取证流程，游戏闪退给的是"验证文件完整性 → 补运行库 → 干净重装驱动 → 关叠加层"：
+
+| 语境 | 命中的手册 |
+| --- | --- |
+| 引擎崩溃 / 图形 API / 游戏闪退 | 游戏闪退排查顺序 |
+| 黑屏但有声音 | 全屏独占 / 刷新率 / HDR 排查 |
+| 反作弊启动失败 | 测试模式 / 内核冲突 / 组件修复 |
+| 普通软件崩溃（有故障模块） | 应用崩溃排查顺序 |
+
+实测召回率（36 条真实报错样本，含中英文混排）：**35/36 = 97%**，
+同时系统侧（蓝屏、Win32、事件日志）5/5 未受影响。
+
+![游戏报错的分析结果](docs/shot-game-error.jpg)
+
+### 做这块踩的三个坑
+
+**坑一：`0x00000000` 不是错误码。** 游戏崩溃日志里满地都是
+`reading address 0x00000000`（空指针），它会被当成代码去查，命中 Win32 的 `0`（ERROR_SUCCESS），
+输出"操作成功"这种荒谬结论。现在空地址直接丢弃。
+
+**坑二：关键词会把无关条目拉进来。** 用户贴一句"EasyAntiCheat 启动失败"，
+关键词"启动失败"会撞上 `PROCESS1_INITIALIZATION_FAILED` 这条蓝屏记录。
+现在的规则是：**只要输入里有引擎/启动器标记，就不允许"只靠关键词"下结论**，改走手册。
+
+**坑三：跨库代码冲突。** 游戏库把 `DXGI_ERROR_DEVICE_RESET` 也列进了
+"DEVICE_REMOVED"条目的 codes（作为同族变体）。用户查 RESET 时两条并列，
+按 id 排序反而选中 REMOVED，答案就错了。
+现在加载后会做一次冲突消解：**同一个代码只留给标题里就写着它的那条**，
+并重建索引。
+
+### 四种结论类型
+
+软件会明确告诉你这次的结论是怎么来的，不假装什么都知道：
+
+| 类型 | 什么时候出现 | 置信度 |
+| --- | --- | --- |
+| `matched` | 错误码/名称/模块精确命中知识库 | 85–98% |
+| `driver` | 没错误码，但输入里有已知高故障率驱动名 | 72% |
+| `symptom` | 只有症状描述，靠关键词推测 | ≤62% |
+| `playbook` | 完全没命中，给对应的通用排查手册 | 50% |
+| `generic` | 连手册都匹配不上，给标准排障顺序 | 15% |
+
+界面上的小徽章会标出来「凭驱动名判断」「按症状推测」——**用户永远知道自己看到的结论有多可信。**
+
+---
+
+## 界面
+
+![带背景的主界面](docs/shot-bg-dark.jpg)
+
+视觉语言取自 **Google Material 3**：胶囊控件、28px 大圆角、充足留白，去掉了紫色霓虹渐变那种“AI 味”。
+
+### 背景图与自动配色
+
+界面支持自定义背景图，默认用一张《王者荣耀》孙权的图。关键不是“能换图”，而是**换图之后配色会跟着变**：
+
+- 从背景图里取**色相**（有彩度像素按饱和度加权的圆均值，不是平均色——游戏原画大面积纯黑，取平均永远是一坨灰）；
+- 但**锁死明度和饱和度**：浅色主题 L=40%、深色主题 L=74%。所以无论原图多亮多暗，按钮和文字的对比度都在安全区。
+  换句话说：**跟着背景变的是色相，不是可读性。**
+- **蒙层强度按图算**：亮图压更深的黑、暗图加更少的白，让叠加后的底色落在固定亮度区间。
+
+实测数据（默认孙权图）：
+
+| | 浅色主题 | 深色主题 |
+| --- | --- | --- |
+| 取到的主色 | `#3C2D9F` | `#9E94E6` |
+| 蒙层 | 白色 90% | 黑色 18% |
+| 按钮文字对比度 | **9.64 : 1** | **6.98 : 1** |
+| 正文对比度 | **15.65 : 1** | **14.58 : 1** |
+
+WCAG AA 要求 4.5:1，全部远超。
+
+按钮和面板是**液态玻璃**。这里要说清楚一件事：
+
+### 液态玻璃 ≠ 磨砂
+
+第一版我做错了：`blur(32px)` + 62~68% 不透明填充。那不叫液态玻璃，那叫毛玻璃——背景被糊成一团色块，什么都看不见。
+
+真液态玻璃有三个特征，缺一个都不像：
+
+| 特征 | 做法 | 效果 |
+| --- | --- | --- |
+| **中心清晰** | 模糊只有 1~2px | 能认出背后是什么画面 |
+| **边缘折射** | 圆角 SDF → 斯涅尔定律 → `feDisplacementMap` | 背后画面在边缘被弯折、压缩、出现彩色镶边 |
+| **体积感** | 四层内阴影（高光线 + 暗细线 + 内侧光带） | 看起来像一块有厚度的玻璃，不是一张纸 |
+
+折射部分用的是开源库 **[VII-Cae/hyalite--liquid-glass](https://github.com/VII-Cae/hyalite--liquid-glass)**（MIT，v0.5.0），整包引入到 `ui/vendor/`。
+它把「圆角矩形有符号距离场 + 玻璃厚度 + 折射率 n=1.5」算成一张位移图，
+做成 SVG `<filter>`，再通过 `backdrop-filter: url(#…)` 让浏览器拿它扭曲**元素背后的画面**。
+
+CSS 统一写成 `backdrop-filter: var(--hyalite, blur(6px))`：库不支持时 `--hyalite` 不会被写入，
+自动退回普通模糊，界面不会坏。
+
+详细声明见 [NOTICE.md](NOTICE.md)。
+
+### 改造前后的数字
+
+| | 改造前（磨砂） | 改造后（折射） |
+| --- | --- | --- |
+| 面板填充不透明度 | 0.46 ~ 0.68 | **0.16 ~ 0.40** |
+| 中心模糊 | 32 ~ 40px | **1.2 ~ 1.6px** |
+| 页面蒙层 | 0.90 | **0.46 / 0.71（深/浅）** |
+| 边缘折射 | 无 | **`feDisplacementMap`** |
+
+### 踩过的两个坑（都靠量出来）
+
+**坑一：磨砂冒充玻璃。** `blur(32px)` + 62~68% 填充，背景被糊成一坨。
+
+**坑二：嵌套 `backdrop-filter` 把面板压暗。** 这个问题更隐蔽——`.composer` 在 `.main` 里面，
+而 `.main` 自己已经有 `backdrop-filter`。Chromium 里这构成嵌套 backdrop 根，
+子层过滤的是父层"已经过滤过的"结果，亮度连乘。
+
+实测数据（同一块输入卡区域的平均亮度）：
+
+| 状态 | 亮度 |
+| --- | --- |
+| 周围背景 | 231 |
+| 输入卡（有嵌套过滤） | **138** |
+| 输入卡（去掉滤镜，仅填充） | 251 |
+| 输入卡（只留滤镜，无填充） | **76** ← 工具条区域甚至掉到 4 |
+
+也就是说：浅色主题下整块输入框成了界面上唯一的暗块，看上去就是"这输入框怎么是黑的"。
+
+**解法：折射只做在最外层。** `.sidebar` 和 `.main` 是兄弟元素，互不嵌套，由它们做折射；
+内层卡片改成半透明衬底，不再二次过滤。字面意思是玻璃只在"窗格"上，卡片是贴在玻璃上的纸。
+
+修完之后：
+
+| 区域 | 修前 | 修后 |
+| --- | --- | --- |
+| 输入框内部 | 135 | **240** |
+| 输入框工具条 | 64 | **243** |
+| 整块输入卡 | 111 | **239** |
+| 整块主面板 | 130 | **232** |
+| 整块侧栏 | 178 | **217** |
+
+同时背景仍然透得过来（侧栏区域有/无背景的画面差异 32.4，主面板顶部 16.5），
+对比度也没有塌：正文 **15.23 : 1**、主按钮 **8.03 : 1**、输入框占位符 5.6 : 1。
+
+### 参数在哪调
+
+`ui/app.js` 的 `glassOptions()`，按主题和元素类型分开：
+
+```js
+// 深色：厚玻璃（折射强，吸收也强，配深色底正好）
+{ bevel: 46, thickness: 76, edgeW: 15, edge: 0.40, blur: 1.6, dispersion: 1.9, shade: 0.20 }
+// 浅色：薄玻璃（只在边缘折射，内部保持明亮）
+{ bevel: 26, thickness: 16, edgeW: 13, edge: 0.34, blur: 1.4, dispersion: 1.5, shade: 0.02 }
+```
+
+`thickness` 是关键：它同时控制折射强度和光吸收。**该库的默认值（59）是给"深色玻璃 + 亮背景"调的**，
+照搬到浅色主题就会把界面压灰。
+
+改完参数可以直接复验：
+
+```powershell
+python tools/check_theme.py docs/shot-bg-light.jpg      # 各区域亮度是否像"浅色"
+python tools/analyze_glass.py A.png B.png                # 背景有没有透过来
+python tools/profile_luma.py shot.png 700 1100 300 560   # 哪一条带子暗
+```
+
+![分析结果](docs/shot-bg-result.jpg)
+
+### 功能
+
+- **翻译**：粘报错 → 出结论卡（严重度左侧色条 + 置信度 + 一句话结论 + 原因 + 按省事程度排序的修复步骤，命令一键复制）
+- **知识库**：本地全部条目可浏览、可搜索，点一下就能套用分析
+- **历史**：本机 sqlite，随时可删
+- **设置**：背景与配色、AI（可选）、主题、数据清理
+- **关于**：设计取舍都写在里面
+
+按 `T` 切换主题；`Ctrl + Enter` 直接翻译。
+
+### 一个排版上的硬要求
+
+所有含长内容的容器都必须能断行。`DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS` 这种 49 个字符连下划线的标识符，如果只写 `text-overflow: ellipsis`，`line-clamp` 是拦不住的——它会把卡片和整个网格一起撑宽。
+
+所以 `.kb-title` / `.verdict-title` / `.cmd code` / `.raw-body` 全部强制：
+
+```css
+overflow-wrap: anywhere;
+word-break: break-word;
+min-width: 0;
+```
+
+`min-width: 0` 尤其关键：flex 和 grid 子项默认 `min-width: auto`，不给 0 的话上面两条也压不住撑宽。这一条是用自动化探针逐元素量 `scrollWidth` 之后才发现的。
+
+### 关于内置壁纸的版权
+
+内置的 10 张游戏壁纸（《王者荣耀》《原神》《崩坏：星穹铁道》《明日方舟》）来自公开搜索结果，**版权归各游戏厂商所有，仅为你本地个人使用而内置**。如果要公开分发这个软件，建议：
+- 把 `ui/backgrounds/` 里的图换成自己的或有授权的素材，或
+- 在仓库里只保留 `user-sunquan.jpg` 之外的占位图，让用户自己导入。
+
+自己的图随时可以在设置页导入，导入时浏览器会本地取色，不需要联网。
+
+---
+
+## 工作原理
+
+```
+  输入（文本 / 转储 / 事件日志）
+        │
+        ▼
+  extractors.py ── 信号抽取
+        │  0x0000000A → hex:10
+        │  IRQL_NOT_LESS_OR_EQUAL → name:IRQL_NOT_LESS_OR_EQUAL
+        │  事件 41 → dec:41
+        │  nvlddmkm.sys → 模块名
+        ▼
+  knowledge.py ── 语义 token 反查
+        │  同一错误的不同写法落到同一个桶：
+        │  0x0000000A / 0xa / 0xA → hex:10
+        │  5 / 0x80070005 → 分开索引，各自命中正确的条目
+        ▼
+  analyzer.py ── 加权排序 + 组装
+        │  代码命中 12 分、bug check 名 13 分、裸数字 4 分（弱信号）
+        │  关键词与标签只做加成，不允许盖过精确代码
+        ▼
+  结论（严重度 / 置信度 / 一句话 / 原因 / 步骤 / 依据）
+        │
+        └─▶ ai.py（可选）── 只负责把这套结论讲得更顺口
+```
+
+### 为什么 AI 不做主导
+
+大模型在 Windows 排障上的典型翻车是**编造具体路径和注册表项**。用户照着敲，可能把系统搞得更糟。
+
+所以这里的分工是硬性的：
+
+- 错误码识别、原因、修复步骤 → **本地规则引擎**，可复核、可测试、断网可用；
+- AI 只拿已经确定的结论，被明确禁止新增错误码 / 驱动名 / 注册表路径，只做语气转换和结合本机环境的补充。
+
+AI 挂了、Key 错了、断网了，软件功能一个不少，只是少了那段复述。
+
+### 为什么要读本机环境
+
+同一个 `0x0000007A`（内核数据入页错误），在一台八年机械盘的老机器上几乎一定是坏道，在一台新 NVMe 机器上更可能是内存或控制器驱动。
+
+作为本地软件，它能读到系统版本、内存、磁盘、显卡驱动、最近的错误事件、Minidump 数量，把结论从「通用解释」变成「针对你这台机器」。在线问答永远拿不到这些。
+
+---
+
+## 零依赖
+
+| 层 | 用什么 | 为什么 |
+| --- | --- | --- |
+| HTTP | `http.server.ThreadingHTTPServer` | 标准库够用，十年后还能跑 |
+| 存储 | `sqlite3` | 同上，不用装 ORM |
+| 抽取 / 解析 | `re` + `struct` | 转储头就固定偏移，不需要调试符号 |
+| AI | `urllib.request` | 不需要 openai SDK |
+| 窗口 | Edge / WebView2 `--app` 模式 | 不背 Electron 那 150MB 运行时 |
+| 界面 | 原生 HTML/CSS/JS | 没有构建步骤，改完刷新就生效 |
+
+---
+
+## 配 AI（可选）
+
+设置页填三样东西就行，支持任何 OpenAI 兼容端点：
+
+| 服务 | 接口地址 | 模型 |
+| --- | --- | --- |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| 本地 Ollama | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` |
+| LM Studio | `http://127.0.0.1:1234/v1` | `local-model` |
+
+用 Ollama / LM Studio 的话连 Key 都不用填，全程不出本机。
+
+---
+
+## 隐私
+
+- 分析过程**不联网**；
+- 历史记录存在 `%LOCALAPPDATA%\WindowsErrorTranslator\wet.db`；
+- 服务只监听 `127.0.0.1`，外部访问不到；
+- 只有你主动打开「AI 复述」并保存了 Key，文本才会发给你配置的那个接口。
+
+崩溃转储和事件日志里常带主机名、路径、用户名——这也是它必须做成本地软件的原因。
+
+---
+
+## 目录结构
+
+```
+windows-error-translator/
+├─ 启动.bat                 双击启动（源码模式，无控制台）
+├─ 启动-调试.bat            带日志启动（源码模式）
+├─ app.py                   启动器：起服务 + 拉起窗口
+├─ build.py                 打包成 exe（单文件 + 便携版）
+├─ core/
+│  ├─ paths.py              资源路径解析（兼容源码运行与打包后运行）
+│  ├─ knowledge.py          知识库加载、token 归一化、反查索引
+│  ├─ extractors.py         信号抽取 + 转储头解析
+│  ├─ analyzer.py           加权排序、结论组装、报告生成
+│  ├─ ai.py                 OpenAI 兼容增强层（可选、可失败）
+│  ├─ palette.py            从背景图推导配色（色相跟随 / 明度锁定）
+│  ├─ backgrounds.py        内置与自定义背景图清单
+│  ├─ store.py              sqlite 设置与历史
+│  ├─ wininfo.py            本机快照（PowerShell + CIM）
+│  └─ server.py             HTTP 路由与静态资源
+├─ data/
+│  ├─ kb_bsod.json          蓝屏停止码（65 条）
+│  ├─ kb_win32.json         Win32 / HRESULT / NTSTATUS / 运行库（88 条）
+│  ├─ kb_event.json         事件日志 ID / 硬件症状 / 应用崩溃（65 条）
+│  ├─ kb_game.json          游戏引擎 / 反作弊 / 启动器 / 游戏症状（41 条）
+│  ├─ kb_gfx.json           DirectX / DXGI / Vulkan / OpenGL（19 条）
+│  ├─ kb_dotnet.json        .NET 异常 / 运行库缺失 / 应用崩溃（41 条）
+│  ├─ kb_tips.json          排障手册 + 嫌疑驱动库
+│  └─ backgrounds.json      背景图清单与调色板
+├─ tools/
+│  ├─ gen_bsod.py           蓝屏库生成器（含 bsod_a/b/c 三组数据）
+│  ├─ make_icon.py          生成 exe 用的多尺寸 .ico
+│  ├─ verify_exe.py         打包产物自检（启动 + 13 项检查）
+│  ├─ compress_shots.py     压缩仓库截图
+│  ├─ fetch_backgrounds.py  内置壁纸抓取筛选（开发期用）
+│  ├─ prepare_backgrounds.py 查重、入库、批量取色（开发期用）
+│  ├─ check_theme.py        按区域测截图亮度（判断"浅色像不像浅色"）
+│  ├─ analyze_glass.py      有/无背景对照，量背景有没有透过来
+│  └─ profile_luma.py       逐行扫亮度，定位哪条带子暗
+├─ ui/
+│  ├─ backgrounds/          内置背景图
+│  ├─ vendor/
+│  │  ├─ hyalite.js         液态玻璃折射（MIT，VII-Cae）
+│  │  └─ LICENSE.hyalite    上游许可原文
+│  └─ *.html/css/js         界面（原生，无构建）
+├─ docs/                    截图
+└─ tests/                   引擎单元测试（37 项）
+```
+
+知识库合计 **319 条**，索引 **1886 个**错误码写法，覆盖 13 个分类：
+
+| 分类 | 条数 | 分类 | 条数 |
+| --- | --- | --- | --- |
+| 蓝屏 | 65 | 事件日志 | 38 |
+| Win32 / HRESULT / NTSTATUS | 74 | 硬件 | 16 |
+| **游戏引擎 / 反作弊 / 启动器** | **41** | **图形 API** | **19** |
+| **.NET / 运行库** | **41** | 应用崩溃 | 7 |
+
+第三方组件与素材的许可声明见 **[NOTICE.md](NOTICE.md)**。
+
+开发期的 `tools/` 需要 Pillow（只用来批量处理内置图、取色，以及做玻璃透光的像素分析），**运行时完全不需要**：用户导入新图时由浏览器 Canvas 取色，算法和 `core/palette.py` 同构。
+
+---
+
+## 贡献知识库
+
+不需要会写代码，往 JSON 里加条目就行。格式：
+
+```json
+{
+  "id": "bsod-irql-not-less-or-equal",
+  "category": "bsod",
+  "title": "IRQL_NOT_LESS_OR_EQUAL",
+  "codes": ["0x0000000A", "0xA", "IRQL_NOT_LESS_OR_EQUAL"],
+  "severity": "critical",
+  "plain": "某个驱动程序跑到不该跑的内存区域去了。",
+  "meaning": "更详细的机制解释。",
+  "causes": ["内存条不稳定", "驱动版本不匹配"],
+  "fixes": [
+    { "title": "先跑内存检测", "detail": "重启后自动运行。", "cmd": "mdsched.exe" }
+  ],
+  "keywords": ["内存", "驱动"],
+  "tags": ["蓝屏"]
+}
+```
+
+两条硬规矩：
+
+1. `plain` 必须是**一句真正的大白话**，不超过 40 字，不能是术语复述；
+2. `fixes` 按「先零成本排查，后需要管理员/拆机」排序。
+
+改完跑测试，`plain` 为空的条目会被测出来：
+
+```powershell
+python -m unittest discover -s tests -t . -v
+```
+
+---
+
+## 路线图
+
+- [ ] 批量导入 `C:\Windows\Minidump` 整个目录
+- [ ] 用 Debugging Tools 的 `!analyze -v` 输出做交叉验证（已装 SDK 时自动调用）
+- [ ] 知识库条目社区投稿流程与自动校验 CI
+- [ ] 导出 PDF 版排障报告
+- [ ] 事件日志时间线视图（把蓝屏、驱动更新、系统更新叠在同一条轴上）
+
+---
+
+## 常见问题
+
+**Q：双击 `启动.bat` 弹出一堆「不是内部或外部命令」？**
+A：这是旧版本的问题，已经修好。原因值得记一笔：cmd.exe 按当前 OEM 代码页（简体中文是 936/GBK）解析 `.bat` 文件，如果文件里写了 UTF-8 中文，字节边界会错位，把后面的 `exit /b 0` 吃成 `xit /b 0`。现在 `.bat` 里**一个非 ASCII 字节都没有**，中文提示改用 `powershell -EncodedCommand <base64>` 输出，任何代码页下都不会乱。
+
+**Q：双击了，但什么都没发生？**
+A：用 `启动-调试.bat` 启动，会留下控制台窗口显示具体报错。也可以看日志：
+```
+%LOCALAPPDATA%\WindowsErrorTranslator\runtime.log
+```
+程序在无控制台模式下崩溃时，会弹一个消息框并把完整堆栈写进这个文件。
+
+**Q：为什么后台有个 pythonw 在跑？关窗口会退出吗？**
+A：会。页面每 8 秒发一次心跳，窗口关掉后心跳停止，30 秒内服务自动退出。之所以不用「浏览器进程是否存活」来判断，是因为 Edge 的 `--app` 启动进程经常把请求转交给已有浏览器实例后立刻退出——按进程判活会导致「窗口刚开，后台就自杀」。
+
+**Q：为什么不用 Electron / Tauri？**
+A：Electron 要背 150MB 运行时，Tauri 要装 Rust 工具链。这个软件的目标是「任何人下载下来双击就能用」，所以选了 Python 标准库 + 系统自带 WebView2。
+
+**Q：识别不出来的错误码怎么办？**
+A：说明它还没被收录。软件会给出一套通用排查顺序，你也可以按上面的格式把条目加进 `data/`。
+
+**Q：能翻译 Linux / macOS 的错误吗？**
+A：目前只做 Windows 内核与系统层。不做的原因是知识库的质量比覆盖面重要。测试里专门有一条断言：每条知识的 `plain` 字段不能为空——宁可少收，不许糊弄。
+
+---
+
+## 许可
+
+MIT License · Copyright © 2026 **fidoshuima**
+
+可以自由使用、修改、分发、商用，保留版权声明即可。
+
+---
+
+<p align="center">
+  <sub>用 Python 写桌面软件，用大白话解释蓝屏。</sub><br />
+  <sub><b>fidoshuima</b></sub>
+</p>

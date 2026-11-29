@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "id": "user-sunquan",
+      "file": "user-sunquan.jpg",
+      "name": "孙权 · 我的图",
+      "source": "D:\\111.jpg",
+      "is_default": true,
+      "palette": {
+        "hue": 247.8,
+        "colored": true,
+        "luminance": 41.2,
+        "primary_light": "#3C2D9F",
+        "primary_dark": "#9E94E6",
+        "vivid": "#8479CD",
+        "vivid_soft": "#BDB8E0",
+        "scrim_light": 0.902,
+        "scrim_dark": 0.18
+      },
+      "size": [
+        2560,
+        1447
+      ]
+    }
+  ]
+}

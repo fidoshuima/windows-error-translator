@@ -1,0 +1,608 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "gfx-dxgi-error-device-removed",
+      "category": "gfx",
+      "title": "DXGI_ERROR_DEVICE_REMOVED 显卡设备被摘除",
+      "codes": ["0x887A0005", "887A0005", "DXGI_ERROR_DEVICE_REMOVED"],
+      "severity": "high",
+      "plain": "显卡驱动在游戏运行途中挂了，游戏只好退出。",
+      "meaning": "游戏和显卡之间靠一个「设备」对象通讯。驱动崩溃、显卡被系统重置（TDR）、或显存被别的程序抢走时，这个对象就失效了，游戏下一次提交绘图指令就会拿到这个错误。它几乎总是显卡侧的问题，不是游戏逻辑写错了。",
+      "causes": [
+        "显卡驱动崩溃或版本与游戏不匹配",
+        "显存不足（画质太高、后台还开着占显存的程序）",
+        "显卡超频（含厂商预设的性能模式）不稳",
+        "显卡过热或供电不足导致掉压"
+      ],
+      "fixes": [
+        {
+          "title": "先降画质和分辨率试一次",
+          "detail": "把纹理质量、阴影、光追降到中或低，关掉 DLSS/FSR 之外的后处理。能跑住就说明是显存或负载问题。"
+        },
+        {
+          "title": "取消所有显卡超频",
+          "detail": "包括显卡厂商软件里的「OC 模式」「性能模式」，恢复默认频率后再试。"
+        },
+        {
+          "title": "干净重装显卡驱动",
+          "detail": "用官方清理工具或 DDU 彻底卸载，再装 WHQL 稳定版。不要装 beta 版，也不要用第三方驱动包。"
+        },
+        {
+          "title": "看显卡温度和驱动版本",
+          "detail": "满载超过 85℃ 就该清灰换硅脂。顺手确认驱动日期，太老的驱动对新游戏兼容性差。",
+          "cmd": "Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,DriverDate"
+        }
+      ],
+      "keywords": ["显卡", "显存", "驱动", "闪退"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-device-hung",
+      "category": "gfx",
+      "title": "DXGI_ERROR_DEVICE_HUNG 显卡停止响应",
+      "codes": ["0x887A0006", "887A0006", "DXGI_ERROR_DEVICE_HUNG"],
+      "severity": "high",
+      "plain": "显卡算不过来了，卡住太久被判为死机。",
+      "meaning": "游戏提交了一批绘图任务，显卡在规定时间内（默认 2 秒）没算完，系统判定设备挂起。和 DEVICE_REMOVED 的区别是：这次是「太慢」而不是「崩了」，但两者经常连着出现。",
+      "causes": [
+        "显卡负载过高（光追、超高画质、4K 分辨率）",
+        "显卡驱动存在死循环或低效路径",
+        "显卡供电不足，高负载时掉频",
+        "虚拟机或远程桌面里跑 3D 程序"
+      ],
+      "fixes": [
+        {
+          "title": "降低负载",
+          "detail": "关光追、降分辨率、限制帧率（锁 60 帧反而更稳）。先确认是不是纯粹算力不够。"
+        },
+        {
+          "title": "适当放宽超时时间",
+          "detail": "把 TDR 超时从 2 秒改到 8 秒，能减少误判。这只是缓解，不解决根本问题。",
+          "cmd": "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\" /v TdrDelay /t REG_DWORD /d 8 /f"
+        },
+        {
+          "title": "更新或回退显卡驱动",
+          "detail": "新驱动修 bug，老驱动更稳，两边都值得试一次。"
+        },
+        {
+          "title": "检查电源功率",
+          "detail": "电源老化或功率不足会在高负载瞬间掉压，表现为突然卡死或重启。"
+        }
+      ],
+      "keywords": ["显卡", "卡死", "超时"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-device-reset",
+      "category": "gfx",
+      "title": "DXGI_ERROR_DEVICE_RESET 显卡被系统重置",
+      "codes": ["0x887A0007", "887A0007", "DXGI_ERROR_DEVICE_RESET"],
+      "severity": "high",
+      "plain": "显卡驱动崩溃后系统把它重启了，游戏因此断线。",
+      "meaning": "系统检测到显卡长时间无响应，触发了 TDR（超时检测与恢复），把驱动重置了一次。重置期间所有显存内容失效，游戏必须重建资源，多数游戏做不到就退出了。",
+      "causes": [
+        "显卡驱动崩溃",
+        "显卡过热或供电不稳",
+        "显存颗粒故障的前兆",
+        "超频不稳"
+      ],
+      "fixes": [
+        {
+          "title": "查事件日志里的 TDR 记录",
+          "detail": "找 Display 事件 4101（显示驱动已停止响应并已恢复），它的时间点和游戏崩溃应当吻合。",
+          "cmd": "Get-WinEvent -FilterHashtable @{LogName='System'; Id=4101} -MaxEvents 5"
+        },
+        {
+          "title": "关掉超频并降温",
+          "detail": "恢复默认频率，清理机箱灰尘。反复出现说明硬件在退化。"
+        },
+        {
+          "title": "重装驱动",
+          "detail": "用官方工具干净卸载后装 WHQL 版。"
+        },
+        {
+          "title": "怀疑硬件时做压力测试",
+          "detail": "反复 TDR 且温度正常，要考虑显卡本身故障，用烤机软件长时间验证。"
+        }
+      ],
+      "keywords": ["显卡", "重置", "tdr"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-driver-internal",
+      "category": "gfx",
+      "title": "DXGI_ERROR_DRIVER_INTERNAL_ERROR 驱动内部错误",
+      "codes": ["0x887A0020", "887A0020", "DXGI_ERROR_DRIVER_INTERNAL_ERROR"],
+      "severity": "high",
+      "plain": "显卡驱动自己出了内部故障，与游戏无关。",
+      "meaning": "DXGI 层检测到显卡驱动返回了不合理的结果，通常意味着驱动内部状态已经损坏。多出现在驱动版本与系统大版本不匹配、或驱动安装不完整时。",
+      "causes": [
+        "显卡驱动安装不完整或被覆盖",
+        "系统大更新后驱动未同步更新",
+        "多款显卡相关软件（录屏、超频、灯控）冲突"
+      ],
+      "fixes": [
+        {
+          "title": "彻底重装驱动",
+          "detail": "用 DDU 在安全模式下卸载，重启后再装官方版本。这是最有效的一步。"
+        },
+        {
+          "title": "卸载显卡配套软件",
+          "detail": "超频、灯控、录屏、直播工具都会挂显卡钩子，只留一个。"
+        },
+        {
+          "title": "校验系统文件",
+          "detail": "排除系统侧的 DirectX 组件损坏。",
+          "cmd": "sfc /scannow"
+        },
+        {
+          "title": "更新系统到最新补丁",
+          "detail": "驱动与系统版本不匹配时容易报这个。"
+        }
+      ],
+      "keywords": ["显卡驱动", "内部错误"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-not-currently-available",
+      "category": "gfx",
+      "title": "DXGI_ERROR_NOT_CURRENTLY_AVAILABLE 资源暂时不可用",
+      "codes": ["0x887A0022", "887A0022", "DXGI_ERROR_NOT_CURRENTLY_AVAILABLE"],
+      "severity": "medium",
+      "plain": "显卡资源被别的程序占着，暂时给不了游戏。",
+      "meaning": "创建交换链或分配显存时失败，通常因为显存已被占满，或显示输出被独占（远程桌面、虚拟机、多屏切换）。",
+      "causes": [
+        "显存被浏览器、剪辑软件、其它游戏占满",
+        "远程桌面或虚拟机的显示输出限制",
+        "切换全屏/窗口时资源未及时释放"
+      ],
+      "fixes": [
+        {
+          "title": "关掉其它吃显存的程序",
+          "detail": "浏览器（尤其多标签页开视频）、剪辑软件、直播工具先全部关闭。"
+        },
+        {
+          "title": "改用无边框窗口模式",
+          "detail": "全屏独占在远程桌面和虚拟机上经常建链失败。"
+        },
+        {
+          "title": "重启一次",
+          "detail": "显存泄漏只有重启能彻底回收。"
+        }
+      ],
+      "keywords": ["显存", "资源占用"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-invalid-call",
+      "category": "gfx",
+      "title": "DXGI_ERROR_INVALID_CALL 调用参数非法",
+      "codes": ["0x887A0001", "887A0001", "DXGI_ERROR_INVALID_CALL"],
+      "severity": "medium",
+      "plain": "游戏给显卡发了一条不合规的指令，多半是游戏自己的 bug。",
+      "meaning": "参数越界、状态未初始化就调用、或在错误的时机创建资源。这类错误通常固定复现于某个操作（比如切分辨率、开某个特效），属于游戏或引擎的问题。",
+      "causes": [
+        "游戏或引擎的 bug（特定分辨率/画质组合触发）",
+        "mod 或第三方插件注入了不合规调用",
+        "显卡驱动版本太旧，不支持游戏用的新特性"
+      ],
+      "fixes": [
+        {
+          "title": "换一组画质设置试",
+          "detail": "把分辨率、刷新率、全屏模式改回默认值，逐个开启看是哪个触发。"
+        },
+        {
+          "title": "移除 mod 和插件",
+          "detail": "尤其是注入渲染管线的画质 mod、ReShade 之类。"
+        },
+        {
+          "title": "更新显卡驱动",
+          "detail": "老驱动可能不支持游戏要求的特性级别。"
+        },
+        {
+          "title": "验证游戏文件",
+          "detail": "配置文件损坏也会导致非法参数。Steam 库 → 右键游戏 → 属性 → 验证完整性。"
+        }
+      ],
+      "keywords": ["参数", "游戏bug"],
+      "tags": ["游戏"]
+    },
+    {
+      "id": "gfx-dxgi-error-unsupported",
+      "category": "gfx",
+      "title": "DXGI_ERROR_UNSUPPORTED 显卡不支持该功能",
+      "codes": ["0x887A0004", "887A0004", "DXGI_ERROR_UNSUPPORTED"],
+      "severity": "medium",
+      "plain": "这块显卡做不到游戏要的事，比如不支持某个分辨率或格式。",
+      "meaning": "请求的显示模式、像素格式或特性级别超出硬件能力。常见于老显卡跑新游戏、或在虚拟机/远程桌面里跑 3D 程序。",
+      "causes": [
+        "显卡硬件规格不足（不支持 DX12 特性级别）",
+        "核显或虚拟机模拟显卡缺少功能",
+        "显示器不支持请求的分辨率/刷新率"
+      ],
+      "fixes": [
+        {
+          "title": "降到游戏支持的最低画质",
+          "detail": "关闭光追、改用 DX11 模式（很多游戏启动器里可选）。"
+        },
+        {
+          "title": "确认显示器支持该分辨率",
+          "detail": "高分辨率加高刷新率可能超出接口带宽（HDMI 2.0 跑不了 4K 120Hz）。"
+        },
+        {
+          "title": "虚拟机里改用软件渲染",
+          "detail": "或为虚拟机开启 GPU 直通。"
+        }
+      ],
+      "keywords": ["显卡不支持", "硬件规格"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-error-not-found",
+      "category": "gfx",
+      "title": "DXGI_ERROR_NOT_FOUND 找不到显示输出",
+      "codes": ["0x887A0002", "887A0002", "DXGI_ERROR_NOT_FOUND"],
+      "severity": "medium",
+      "plain": "游戏找不到可用的显示器输出。",
+      "meaning": "枚举显示适配器或输出时返回空。多见于外接屏热插拔、显示器掉信号、或远程桌面会话切换过程中。",
+      "causes": [
+        "显示器线缆松动或接口接触不良",
+        "热插拔显示器时游戏正在运行",
+        "远程桌面/串流软件切换显示输出"
+      ],
+      "fixes": [
+        {
+          "title": "重新插拔显示线",
+          "detail": "关机后重新插紧 HDMI/DP 线，换一个接口试。"
+        },
+        {
+          "title": "启动前先接好所有显示器",
+          "detail": "避免游戏运行中热插拔。"
+        },
+        {
+          "title": "串流/远程场景改用窗口模式",
+          "detail": "独占全屏在显示输出变化时最容易崩。"
+        }
+      ],
+      "keywords": ["显示器", "输出"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-dxgi-was-still-drawing",
+      "category": "gfx",
+      "title": "DXGI_ERROR_WAS_STILL_DRAWING 上一帧还没画完",
+      "codes": ["0x887A000A", "887A000A", "DXGI_ERROR_WAS_STILL_DRAWING"],
+      "severity": "low",
+      "plain": "上一帧还在显卡里排队，这次读取数据就扑空了。",
+      "meaning": "游戏试图立即读取显卡正在使用的资源（比如截屏、录像、读回帧数据）。正常情况应该等 GPU 完成，没有等待就会拿到这个错误。",
+      "causes": [
+        "录屏/直播软件抢占帧缓冲",
+        "游戏自身的同步逻辑 bug",
+        "超频导致 GPU 时间线错乱"
+      ],
+      "fixes": [
+        {
+          "title": "关掉录屏和直播工具",
+          "detail": "包括系统自带的游戏录制、显卡厂商的即时回放。"
+        },
+        {
+          "title": "关掉显卡超频",
+          "detail": "恢复默认频率，减少时间线异常。"
+        },
+        {
+          "title": "更新显卡驱动",
+          "detail": "这类同步问题多在驱动侧修。"
+        }
+      ],
+      "keywords": ["截屏", "录屏", "帧缓冲"],
+      "tags": ["游戏"]
+    },
+    {
+      "id": "gfx-e-invalidarg",
+      "category": "gfx",
+      "title": "E_INVALIDARG 参数无效（图形接口）",
+      "codes": ["0x80070057", "80070057", "E_INVALIDARG"],
+      "severity": "medium",
+      "plain": "传了一个显卡接口不接受的参数，通常是分辨率或格式写错了。",
+      "meaning": "在创建纹理、交换链或着色器时传入了越界或不受支持的值。游戏配置里存了一个当前硬件不支持的组合（比如改过配置文件后硬件换了）时最常见。",
+      "causes": [
+        "配置文件里残留了不适用的分辨率/格式",
+        "mod 或画质工具写入了非法值",
+        "游戏与驱动对新格式支持不一致"
+      ],
+      "fixes": [
+        {
+          "title": "重置游戏画面设置",
+          "detail": "删掉游戏配置目录（文档或 AppData 下）里的画面配置文件，让游戏重建。"
+        },
+        {
+          "title": "用启动器恢复默认画质",
+          "detail": "很多游戏启动前有设置面板，先在那里恢复默认。"
+        },
+        {
+          "title": "移除画质 mod",
+          "detail": "注入式的画质 mod 最容易写出非法参数。"
+        }
+      ],
+      "keywords": ["参数无效", "分辨率"],
+      "tags": ["游戏"]
+    },
+    {
+      "id": "gfx-d3derr-notavailable",
+      "category": "gfx",
+      "title": "D3DERR_NOTAVAILABLE 图形设备不可用",
+      "codes": ["0x8876086A", "8876086A", "D3DERR_NOTAVAILABLE"],
+      "severity": "high",
+      "plain": "系统里没有可用的 3D 加速设备，游戏只能用软件渲染或直接退出。",
+      "meaning": "Direct3D 9 时代的老错误码。表示创建 3D 设备时找不到合适的显卡，常见于没装显卡驱动、只有基本显示适配器、或远程桌面会话里。",
+      "causes": [
+        "显卡驱动没装或安装失败（设备管理器里显示「基本显示适配器」）",
+        "远程桌面/虚拟机没有 3D 加速",
+        "DirectX 9 组件缺失"
+      ],
+      "fixes": [
+        {
+          "title": "先确认显卡驱动装好了",
+          "detail": "设备管理器里看显示适配器，如果是「Microsoft 基本显示适配器」就说明驱动没装上。",
+          "cmd": "Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion"
+        },
+        {
+          "title": "补装 DirectX 9 组件",
+          "detail": "很多老游戏依赖 DX9 运行库，新系统默认不带。",
+          "cmd": "winget install --id Microsoft.DirectX -e"
+        },
+        {
+          "title": "远程桌面里改用窗口模式",
+          "detail": "RDP 会话默认没有 3D 加速，需要主机端支持。"
+        }
+      ],
+      "keywords": ["directx9", "显卡驱动没装"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-d3derr-outofvideomemory",
+      "category": "gfx",
+      "title": "D3DERR_OUTOFVIDEOMEMORY 显存不足",
+      "codes": ["0x8876017C", "8876017C", "D3DERR_OUTOFVIDEOMEMORY"],
+      "severity": "high",
+      "plain": "显存用光了，游戏装不下下一张贴图。",
+      "meaning": "申请显存失败。老游戏在 DX9 下受 32 位地址空间限制更明显；新游戏则是画质设置超过显卡显存容量。",
+      "causes": [
+        "画质设置超过显卡显存（4K 材质 + 光追）",
+        "后台程序占用显存",
+        "32 位游戏本身的地址空间限制"
+      ],
+      "fixes": [
+        {
+          "title": "降纹理质量",
+          "detail": "纹理是最吃显存的项，从「超高」降到「高」往往就能跑。"
+        },
+        {
+          "title": "关掉后台占显存的程序",
+          "detail": "浏览器、剪辑软件、其它游戏。"
+        },
+        {
+          "title": "降低分辨率和光追",
+          "detail": "光追对显存和算力都是双重压力。"
+        }
+      ],
+      "keywords": ["显存不足", "爆显存"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-vk-error-device-lost",
+      "category": "gfx",
+      "title": "VK_ERROR_DEVICE_LOST 显卡设备丢失（Vulkan）",
+      "codes": ["VK_ERROR_DEVICE_LOST", "VK_ERROR_OUT_OF_DEVICE_MEMORY", "VK_ERROR_INITIALIZATION_FAILED"],
+      "severity": "high",
+      "plain": "Vulkan 模式下显卡掉线了，和 DXGI 的那个是同一类问题。",
+      "meaning": "Vulkan 设备进入不可用状态，通常是驱动崩溃、显存耗尽或 TDR。表现和 DXGI_ERROR_DEVICE_REMOVED 一致，只是 API 不同。",
+      "causes": [
+        "显卡驱动崩溃或不支持游戏用的 Vulkan 版本",
+        "显存耗尽",
+        "超频不稳",
+        "Vulkan 运行库与驱动版本不匹配"
+      ],
+      "fixes": [
+        {
+          "title": "换回 DirectX 模式",
+          "detail": "多数游戏在设置里能在 DX11/DX12/Vulkan 之间切换。能跑就说明是 Vulkan 路径的问题。"
+        },
+        {
+          "title": "更新显卡驱动",
+          "detail": "Vulkan 支持随驱动更新，老驱动容易出这类错。"
+        },
+        {
+          "title": "降画质、关超频",
+          "detail": "先排除显存和稳定性因素。"
+        }
+      ],
+      "keywords": ["vulkan", "显卡", "设备丢失"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-shader-compile-failed",
+      "category": "gfx",
+      "title": "着色器编译失败",
+      "codes": ["Shader compilation failed", "Failed to compile shader", "Failed to compile global shader", "Shader Model 6.0 required"],
+      "severity": "high",
+      "plain": "游戏给显卡的着色器代码编译不过，画面出不来。",
+      "meaning": "着色器是跑在显卡上的小程序。编译依赖驱动里的编译器，驱动太旧、损坏，或游戏用了当前硬件不支持的特性级别（Shader Model）时会失败。",
+      "causes": [
+        "显卡驱动过旧或损坏",
+        "显卡不支持游戏要求的 Shader Model",
+        "游戏着色器缓存损坏"
+      ],
+      "fixes": [
+        {
+          "title": "清掉着色器缓存",
+          "detail": "删掉驱动和游戏各自的 shader cache 目录，让它们重新编译。"
+        },
+        {
+          "title": "更新显卡驱动",
+          "detail": "着色器编译器在驱动里，更新驱动是最直接的解法。"
+        },
+        {
+          "title": "降低画质或换 API",
+          "detail": "关掉光追等新特性，或在 DX11/DX12 之间切换。"
+        },
+        {
+          "title": "验证游戏文件",
+          "detail": "着色器文件损坏也会导致编译失败。"
+        }
+      ],
+      "keywords": ["着色器", "shader"],
+      "tags": ["游戏", "显卡"]
+    },
+    {
+      "id": "gfx-opengl-context-failed",
+      "category": "gfx",
+      "title": "Failed to create GL context 无法创建 OpenGL 上下文",
+      "codes": ["Failed to create GL context", "opengl32.dll", "GL_INVALID_OPERATION", "GL_INVALID_ENUM"],
+      "severity": "high",
+      "plain": "程序要 OpenGL，但系统这边给不出来。",
+      "meaning": "OpenGL 上下文需要显卡驱动提供实现。驱动缺失、远程桌面会话、或显卡不支持所需 OpenGL 版本时创建失败。老软件和模拟器常用 OpenGL，所以在新系统上容易撞。",
+      "causes": [
+        "显卡驱动缺失或损坏",
+        "远程桌面/虚拟机没有 OpenGL 加速",
+        "显卡 OpenGL 版本低于软件要求"
+      ],
+      "fixes": [
+        {
+          "title": "确认显卡驱动正常",
+          "detail": "设备管理器里不该出现「基本显示适配器」。",
+          "cmd": "Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion"
+        },
+        {
+          "title": "换成 DirectX 或 Vulkan 后端",
+          "detail": "模拟器一般都能在设置里切换图形后端，OpenGL 不行就换 Vulkan。"
+        },
+        {
+          "title": "不要在远程桌面里跑",
+          "detail": "RDP 会话默认没有 OpenGL 加速。"
+        }
+      ],
+      "keywords": ["opengl", "模拟器"],
+      "tags": ["软件", "显卡"]
+    },
+    {
+      "id": "gfx-missing-d3dx9",
+      "category": "gfx",
+      "title": "缺少 d3dx9_43.dll / d3dcompiler_47.dll",
+      "codes": ["d3dx9_43.dll", "d3dx9_42.dll", "d3dx11_43.dll", "d3dcompiler_47.dll", "无法启动此程序，因为计算机中丢失 d3dx9"],
+      "severity": "medium",
+      "plain": "缺 DirectX 的老组件，装一下就好。",
+      "meaning": "Windows 10/11 自带 DirectX 12，但**不包含** DX9/DX10/DX11 时代那些 d3dx*.dll 辅助库。老游戏依赖它们，所以新系统上会报缺失。",
+      "causes": [
+        "系统自带的 DirectX 不含这些历史组件",
+        "游戏安装时跳过了运行库安装步骤",
+        "文件被杀软隔离"
+      ],
+      "fixes": [
+        {
+          "title": "装 DirectX 最终用户运行时",
+          "detail": "微软官方的 DirectX End-User Runtime 会补齐 d3dx9/d3dx10/d3dx11 全套。别从第三方站下单个 dll。",
+          "cmd": "winget install --id Microsoft.DirectX -e"
+        },
+        {
+          "title": "重跑游戏自带的运行库安装",
+          "detail": "游戏目录里通常有 _CommonRedist 或 Redist 文件夹，里面的安装程序跑一遍。"
+        },
+        {
+          "title": "检查杀软隔离区",
+          "detail": "如果 dll 被隔离，恢复并加白名单。"
+        }
+      ],
+      "keywords": ["缺少dll", "directx"],
+      "tags": ["游戏", "运行库"]
+    },
+    {
+      "id": "gfx-missing-xinput",
+      "category": "gfx",
+      "title": "缺少 XINPUT1_3.dll 手柄组件",
+      "codes": ["XINPUT1_3.dll", "xinput1_4.dll", "无法启动此程序，因为计算机中丢失 XINPUT1_3"],
+      "severity": "medium",
+      "plain": "缺手柄支持的老组件，装 DirectX 运行时就补上了。",
+      "meaning": "XInput 是 Xbox 手柄的接口库。1_3 属于 DirectX 9 时代的组件，新系统默认只有 1_4。老游戏要 1_3 就会报缺失。",
+      "causes": [
+        "系统只带 XInput 1.4，缺少 1.3",
+        "游戏安装时未装 DirectX 运行库"
+      ],
+      "fixes": [
+        {
+          "title": "装 DirectX 最终用户运行时",
+          "detail": "一次补齐 XInput 1.3 等老组件。",
+          "cmd": "winget install --id Microsoft.DirectX -e"
+        },
+        {
+          "title": "接上手柄再启动",
+          "detail": "部分游戏在没有手柄时会跳过初始化，接上反而正常。"
+        }
+      ],
+      "keywords": ["手柄", "xinput", "缺少dll"],
+      "tags": ["游戏", "运行库"]
+    },
+    {
+      "id": "gfx-missing-physx",
+      "category": "gfx",
+      "title": "缺少 PhysXLoader.dll 物理引擎组件",
+      "codes": ["PhysXLoader.dll", "PhysXCore.dll", "NxCharacter.dll", "无法启动此程序，因为计算机中丢失 PhysXLoader"],
+      "severity": "medium",
+      "plain": "缺 NVIDIA 的物理引擎库，老游戏需要它。",
+      "meaning": "PhysX 是物理模拟库。NVIDIA 显卡驱动会附带，但只装显卡驱动不装 PhysX 系统软件时可能缺失；A 卡机器则完全没有。",
+      "causes": [
+        "未安装 NVIDIA PhysX 系统软件",
+        "使用 AMD 显卡，系统里没有 PhysX",
+        "游戏安装时跳过了运行库"
+      ],
+      "fixes": [
+        {
+          "title": "安装 PhysX 系统软件",
+          "detail": "NVIDIA 官网或显卡驱动安装包里勾选 PhysX System Software。A 卡机器也能装，只是会走 CPU 计算。"
+        },
+        {
+          "title": "重跑游戏自带运行库",
+          "detail": "游戏目录里的 Redist 文件夹常带 PhysX 安装包。"
+        }
+      ],
+      "keywords": ["physx", "物理引擎", "缺少dll"],
+      "tags": ["游戏", "运行库"]
+    },
+    {
+      "id": "gfx-black-screen-with-audio",
+      "category": "gfx",
+      "title": "进游戏黑屏但有声音",
+      "codes": ["黑屏", "有声音没画面", "全屏黑屏", "black screen"],
+      "severity": "high",
+      "plain": "游戏在跑，但画面没送到显示器上。",
+      "meaning": "有声音说明游戏进程活着、音频线程正常，问题出在渲染输出这一段：交换链创建失败、全屏独占切换失败、或输出的显示器不是你以为的那个。",
+      "causes": [
+        "全屏独占模式与当前刷新率/分辨率不兼容",
+        "多显示器导致输出目标错乱",
+        "HDR 或可变刷新率（FreeSync/G-Sync）冲突",
+        "显卡驱动创建交换链失败"
+      ],
+      "fixes": [
+        {
+          "title": "改成无边框窗口",
+          "detail": "多数游戏支持启动参数或配置文件里改显示模式，先用窗口模式确认能不能出画面。"
+        },
+        {
+          "title": "把刷新率降到 60Hz",
+          "detail": "高刷屏配老游戏经常黑屏，进游戏后再调回来。"
+        },
+        {
+          "title": "关掉 HDR 与可变刷新率",
+          "detail": "系统设置里关 HDR，显卡面板里关 FreeSync/G-Sync，逐个排除。"
+        },
+        {
+          "title": "只留一台显示器",
+          "detail": "拔掉副屏启动一次，确认是不是输出目标错乱。"
+        }
+      ],
+      "keywords": ["黑屏", "有声音", "无画面"],
+      "tags": ["游戏", "显卡"]
+    }
+  ]
+}

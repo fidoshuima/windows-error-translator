@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 本地数据（历史库、窗口配置）不进仓库
+*.db
+*.db-wal
+*.db-shm
+window-profile/
+
+# 打包产物（应该放 Release，不进源码树）
+dist/
+build/
+*.spec
+dist_diag/
+build_diag/
+.exetmp/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# 调试产物
+_dom*.html
+_shot*.png
+_*.py
