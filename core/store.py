@@ -21,6 +21,7 @@ _conn: sqlite3.Connection | None = None
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "theme": "auto",
+    "perf_mode": "auto",
     "background_id": "user-sunquan",
     "bg_opacity": 100,
     "bg_blur": 0,

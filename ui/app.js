@@ -561,6 +561,108 @@
     }
   }
 
+  /* ---------------------------------------------------------------- 性能分级 */
+  // 真液态玻璃（SVG 折射）是"每帧重算位移图"，核显机器扛不住。
+  // 所以按实测帧率自动选档，用户也可以在设置里手动锁死。
+  //
+  //   quality  精致：SVG 折射
+  //   balanced 均衡：普通 backdrop-filter 模糊
+  //   smooth   流畅：完全不用实时模糊，面板改成不透明衬底
+
+  const PERF = { fps: 0, resolved: 'balanced', measured: false };
+
+  /** 用 requestAnimationFrame 实测约 1.2 秒的帧率。
+   *
+   * 加超时兜底：窗口被隐藏、最小化、或系统节流时 rAF 可能根本不回调，
+   * 那种情况下 Promise 会永远挂着，"正在测帧率…"就一直不消失。
+   * 超时就按已统计到的帧数结算，一帧都没有则记 0（后面会走保守档）。
+   */
+  function measureFps(duration = 1200) {
+    return new Promise((resolve) => {
+      let frames = 0;
+      let done = false;
+      const start = performance.now();
+
+      const finish = () => {
+        if (done) return;
+        done = true;
+        const elapsed = Math.max(1, performance.now() - start);
+        resolve(frames > 0 ? Math.round(frames / (elapsed / 1000)) : 0);
+      };
+
+      const tick = (now) => {
+        if (done) return;
+        frames += 1;
+        if (now - start < duration) requestAnimationFrame(tick);
+        else finish();
+      };
+
+      requestAnimationFrame(tick);
+      setTimeout(finish, duration + 1500);  // 兜底
+    });
+  }
+
+  function resolvePerfMode() {
+    const mode = state.settings.perf_mode || 'auto';
+    if (mode !== 'auto') return mode;
+    if (!PERF.measured) return 'balanced';
+    // 门槛定得保守：精致档只在帧率真的充裕时才上，
+    // 因为它是"每帧重算位移图"，核显机器一开就卡。
+    if (PERF.fps >= 55) return 'quality';
+    if (PERF.fps >= 26) return 'balanced';
+    return 'smooth';
+  }
+
+  /** 把已经挂上的折射滤镜全部摘掉（切到低性能档时要还原）。 */
+  function detachGlass() {
+    if (!glassSupported()) return;
+    for (const [selector] of GLASS_TARGETS) {
+      document.querySelectorAll(selector).forEach((el) => {
+        if (el.dataset.glassOn !== '1') return;
+        try {
+          window.Hyalite.detach(el);
+        } catch {}
+        el.dataset.glassOn = '';
+      });
+    }
+    document.documentElement.dataset.glass = 'off';
+  }
+
+  function applyPerfMode() {
+    const resolved = resolvePerfMode();
+    PERF.resolved = resolved;
+    document.documentElement.dataset.perf = resolved;
+
+    if (resolved === 'quality') {
+      applyGlass();
+    } else {
+      detachGlass();
+    }
+    updatePerfReadout();
+  }
+
+  function updatePerfReadout() {
+    const host = $('#perf-readout');
+    if (!host) return;
+    const label = { quality: '精致（SVG 折射）', balanced: '均衡（模糊）', smooth: '流畅（无实时模糊）' };
+    const auto = (state.settings.perf_mode || 'auto') === 'auto';
+    host.textContent = PERF.measured
+      ? `实测 ${PERF.fps} FPS · 当前${label[PERF.resolved] || PERF.resolved}${auto ? ' · 自动' : ' · 手动'}`
+      : '正在测帧率…';
+  }
+
+  async function initPerf() {
+    applyPerfMode();               // 先用保守档渲染，避免一进来就卡
+    try {
+      PERF.fps = await measureFps();
+      PERF.measured = true;
+    } catch {
+      PERF.fps = 0;
+      PERF.measured = true;
+    }
+    applyPerfMode();
+  }
+
   /* ---------------------------------------------------------------- 主题 */
   function applyTheme(theme, persist = true) {
     const next = theme === 'dark' ? 'dark' : 'light';
@@ -574,7 +676,9 @@
     refreshAccent();
     applyScrim(BG.palette);
     renderPaletteHint();
-    requestAnimationFrame(refreshGlass);
+    requestAnimationFrame(() => {
+      if (PERF.resolved === 'quality') refreshGlass();
+    });
   }
 
   function systemTheme() {
@@ -865,8 +969,8 @@
     html += `</div>`;
     host.innerHTML = html;
 
-    // 结果卡是新插入的，需要重新挂液态玻璃
-    applyGlass();
+    // 结果卡是新插入的：只有精致档才挂折射滤镜，其它档什么都不做
+    if (PERF.resolved === 'quality') applyGlass();
 
     /* 绑定交互 */
     host.querySelectorAll('[data-copy]').forEach((btn) => {
@@ -1298,6 +1402,9 @@
     if ($('#set-accent-follow')) {
       $('#set-accent-follow').checked = s.accent_follow !== false;
     }
+    if ($('#set-perf')) {
+      $('#set-perf').value = s.perf_mode || 'auto';
+    }
   }
 
   function bindSettings() {
@@ -1377,6 +1484,36 @@
       applyTheme(value === 'auto' ? systemTheme() : value, value !== 'auto');
       api.post('/api/settings', { theme: value }).catch(() => {});
     });
+
+    // ---- 性能模式
+    if ($('#set-perf')) {
+      $('#set-perf').addEventListener('change', async (event) => {
+        const value = event.target.value;
+        state.settings.perf_mode = value;
+        applyPerfMode();
+        try {
+          await api.post('/api/settings', { perf_mode: value });
+          toast(
+            value === 'smooth' ? '已切到流畅模式：关掉实时模糊'
+              : value === 'balanced' ? '已切到均衡模式：普通模糊'
+              : value === 'quality' ? '已切到精致模式：SVG 折射（低配机会卡）'
+              : '已切回自动：按实测帧率决定',
+            'ok',
+            2200
+          );
+        } catch (err) { toast(err.message, 'err'); }
+      });
+    }
+    if ($('#btn-perf-rerun')) {
+      $('#btn-perf-rerun').addEventListener('click', async () => {
+        PERF.measured = false;
+        updatePerfReadout();
+        PERF.fps = await measureFps();
+        PERF.measured = true;
+        applyPerfMode();
+        toast(`实测 ${PERF.fps} FPS`, 'info', 1800);
+      });
+    }
     $$('#preset-row [data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const preset = PRESETS[btn.dataset.preset];
@@ -1565,7 +1702,7 @@
       if (event.key === 't' || event.key === 'T') $('#btn-theme').click();
     });
 
-    applyGlass();
+    initPerf();
     loadSystem();
     loadBackgrounds();
 

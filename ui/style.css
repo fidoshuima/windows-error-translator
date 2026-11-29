@@ -202,7 +202,8 @@ body::before {
     radial-gradient(30% 28% at 90% 2%, var(--blob-2), transparent 70%),
     radial-gradient(28% 26% at 76% 88%, var(--blob-3), transparent 72%),
     radial-gradient(32% 30% at 16% 92%, var(--blob-4), transparent 72%);
-  filter: blur(28px);
+  /* 这里原来有一层 blur(28px)。径向渐变本身就是柔的，再对一块 130% 视口大小的
+     元素做实时模糊，在核显机器上是纯亏——实测去掉后几乎看不出差别。 */
   pointer-events: none;
   z-index: 0;
   opacity: var(--blob-opacity, 1);
@@ -283,9 +284,69 @@ kbd {
   box-shadow: var(--hyalite-edge, var(--glass-edge)), var(--shadow-2);
 }
 
-/* ---------------------------------------------------------------------------
-   有背景图时：面板几乎透明，让画面透出来
-   ------------------------------------------------------------------------- */
+/* =========================================================================
+   性能分级
+   -------------------------------------------------------------------------
+   真液态玻璃用的是 SVG 折射（feImage + feDisplacementMap），效果最好，
+   但它是"每帧重算一张位移图"——在核显或低端 CPU 上会直接把机器拖卡。
+
+   所以分三档（设置页可选，默认自动按实测帧率决定）：
+
+     quality  精致：SVG 折射（原样）
+     balanced 均衡：普通 backdrop-filter 模糊（GPU 合成，便宜一个数量级）
+     smooth   流畅：完全不用 backdrop-filter，面板改成不透明衬底
+
+   注意 balanced 不需要写规则：JS 不挂 hyalite 时，
+   `var(--hyalite, blur(Npx))` 会自动回落到模糊。
+   ========================================================================= */
+
+/* ---- 流畅：关掉一切实时模糊，用更高的不透明度换取可读性 ---- */
+html[data-perf="smooth"] .sidebar,
+html[data-perf="smooth"] .main,
+html[data-perf="smooth"] .card,
+html[data-perf="smooth"] .composer,
+html[data-perf="smooth"] .verdict-card,
+html[data-perf="smooth"] .ai-block,
+html[data-perf="smooth"] .kb-card,
+html[data-perf="smooth"] .his-item,
+html[data-perf="smooth"] .toast,
+html[data-perf="smooth"] .search,
+html[data-perf="smooth"] .primary,
+html[data-perf="smooth"] .bg-tile,
+html[data-perf="smooth"] .dropzone-hint {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-perf="smooth"] .bg-photo {
+  filter: none !important;
+  transform: none !important;
+}
+html[data-perf="smooth"] {
+  --glass: rgba(255, 255, 255, .88);
+  --glass-strong: rgba(255, 255, 255, .95);
+  --glass-subtle: rgba(255, 255, 255, .70);
+  --blob-opacity: .5;
+}
+html[data-perf="smooth"][data-theme="dark"] {
+  --glass: rgba(22, 24, 29, .88);
+  --glass-strong: rgba(22, 24, 29, .95);
+  --glass-subtle: rgba(22, 24, 29, .72);
+}
+html[data-perf="smooth"][data-bg="on"] {
+  --glass: rgba(255, 255, 255, .90);
+  --glass-strong: rgba(255, 255, 255, .96);
+}
+html[data-perf="smooth"][data-bg="on"][data-theme="dark"] {
+  --glass: rgba(20, 22, 27, .90);
+  --glass-strong: rgba(20, 22, 27, .96);
+}
+
+/* ---- 均衡：模糊压低一档，大面积元素最吃这个 ---- */
+html[data-perf="balanced"] .sidebar,
+html[data-perf="balanced"] .main {
+  backdrop-filter: blur(6px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(130%) !important;
+}
 html[data-bg="on"] {
   /* 浅色主题要真的是"浅色"：覆盖层必须比背后的画面更亮。
      折射滤镜本身有光吸收（shade），会把玻璃整体压暗，所以这里的白色填充

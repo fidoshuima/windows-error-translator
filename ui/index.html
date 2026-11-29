@@ -303,6 +303,24 @@ STOP: 0x0000000A (0x0000000000000008, 0x0000000000000002, ...)
                 </select>
               </div>
               <div class="field">
+                <label for="set-perf">性能模式</label>
+                <select id="set-perf">
+                  <option value="auto">自动（按实测帧率）</option>
+                  <option value="quality">精致（SVG 折射）</option>
+                  <option value="balanced">均衡（普通模糊）</option>
+                  <option value="smooth">流畅（关实时模糊）</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-line">
+              <div>
+                <div class="line-title">当前渲染档位</div>
+                <div class="line-sub" id="perf-readout">正在测帧率…</div>
+              </div>
+              <button class="ghost tiny" id="btn-perf-rerun"><svg class="ic"><use href="#i-refresh"/></svg>重测</button>
+            </div>
+            <div class="field-row">
+              <div class="field">
                 <label for="set-limit">历史保留条数</label>
                 <input id="set-limit" type="number" min="20" max="2000" step="20" />
               </div>
