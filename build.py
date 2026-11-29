@@ -34,6 +34,14 @@ DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 
 
+def name_suffix() -> str:
+    """支持 --suffix=xxx，用来避开被占用的旧文件名。"""
+    for arg in sys.argv[1:]:
+        if arg.startswith("--suffix="):
+            return arg.split("=", 1)[1]
+    return ""
+
+
 def check_pyinstaller() -> bool:
     try:
         import PyInstaller  # noqa: F401
@@ -71,7 +79,9 @@ def build(mode: str = "onefile") -> int:
         (ROOT / "NOTICE.md", "."),
     ]
 
-    name = APP_NAME if mode == "onefile" else f"{APP_NAME}-便携版"
+    suffix = name_suffix()
+    base_name = f"{APP_NAME}{suffix}"
+    name = base_name if mode == "onefile" else f"{base_name}-便携版"
     cmd: list[str] = [
         sys.executable,
         "-m",
@@ -111,8 +121,10 @@ def build(mode: str = "onefile") -> int:
 
 
 def report() -> int:
-    exe = DIST / f"{APP_NAME}.exe"
-    portable = DIST / f"{APP_NAME}-便携版" / f"{APP_NAME}-便携版.exe"
+    suffix = name_suffix()
+    base_name = f"{APP_NAME}{suffix}"
+    exe = DIST / f"{base_name}.exe"
+    portable = DIST / f"{base_name}-便携版" / f"{base_name}-便携版.exe"
     ok = False
     print("\n" + "=" * 60)
     if exe.exists():
@@ -121,7 +133,7 @@ def report() -> int:
         print(f"             {exe.stat().st_size / (1024 * 1024):.1f} MB")
     if portable.exists():
         ok = True
-        total = sum(f.stat().st_size for f in (DIST / f"{APP_NAME}-便携版").rglob("*") if f.is_file())
+        total = sum(f.stat().st_size for f in (DIST / f"{base_name}-便携版").rglob("*") if f.is_file())
         print(f"  便携版  ：{portable}")
         print(f"             整个文件夹 {total / (1024 * 1024):.1f} MB")
     if not ok:

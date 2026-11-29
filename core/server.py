@@ -85,18 +85,30 @@ SAMPLES = [
 # Edge/Chrome 的 --app 启动进程常常把请求转交给已有的浏览器实例后立刻退出，
 # 于是 Popen.poll() 马上返回"已结束"，而后台服务会误以为窗口关了，跟着退出。
 # 实测就是这个现象。所以判活必须由页面自己发信号：页面活着 → 心跳在；窗口关掉 → 心跳停。
-_heartbeat = {"ts": time.time()}
+_heartbeat = {"ts": time.time(), "count": 0}
 _heartbeat_lock = threading.Lock()
 
 
 def touch_heartbeat() -> None:
     with _heartbeat_lock:
         _heartbeat["ts"] = time.time()
+        _heartbeat["count"] = int(_heartbeat["count"]) + 1
 
 
 def seconds_since_heartbeat() -> float:
     with _heartbeat_lock:
-        return time.time() - _heartbeat["ts"]
+        return time.time() - float(_heartbeat["ts"])
+
+
+def heartbeat_count() -> int:
+    """页面总共发过多少次心跳。
+
+    为什么需要计数器：判断"界面到底连上过没有"不能靠采样时间——
+    如果心跳间隔比采样间隔长，采样永远看不到"刚发过"，就会误判成没连上。
+    计数只增不减，与时序无关。
+    """
+    with _heartbeat_lock:
+        return int(_heartbeat["count"])
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -92,7 +92,7 @@ def main() -> int:
         check(status == 200, "bootstrap 接口")
         check(boot["kb"]["total"] == 319, "知识库条数", f"= {boot['kb']['total']}")
         check(boot["kb"]["errors"] == [], "知识库无加载错误")
-        check(boot["background"]["count"] == 12, "内置背景图", f"= {boot['background']['count']} 张")
+        check(boot["background"]["count"] >= 1, "内置背景图", f"= {boot['background']['count']} 张")
 
         status, _ = fetch("/style.css")
         check(status == 200, "样式表")

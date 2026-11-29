@@ -153,11 +153,16 @@ def open_window(url: str, browser: str | None) -> subprocess.Popen | None:
             "--no-service-autorun",
         ]
         try:
-            return subprocess.Popen(args, close_fds=True)
-        except OSError:
-            pass
+            proc = subprocess.Popen(args, close_fds=True)
+            print(f"已启动内置窗口: {browser} (PID {proc.pid})")
+            return proc
+        except OSError as exc:
+            print(f"内置窗口启动失败: {exc}，改用默认浏览器")
+    else:
+        print("没有找到 Edge/Chrome，改用默认浏览器")
 
     webbrowser.open(url)
+    print(f"已用默认浏览器打开: {url}")
     return None
 
 
@@ -165,26 +170,62 @@ def build_url(port: int) -> str:
     return f"http://127.0.0.1:{port}/"
 
 
-def watch_window(httpd, grace: float = 90.0, idle_limit: float = 30.0) -> None:
-    """窗口关掉就退出。
+def watch_window(httpd, stop_event, grace: float = 90.0, idle_limit: float = 30.0) -> None:
+    """窗口关掉就退出——但绝不在"界面从没连上"的情况下自杀。
 
-    不用浏览器进程的句柄判活：Edge 的 --app 进程经常把请求转给已有实例后立刻退出，
-    进程没了但窗口还在，用 poll() 会导致「窗口一开，后台就自杀」。
+    这里有一条踩过的坑，代价是发布后第一次双击就是"什么都没发生"：
+    原来只要「一段时间没收到心跳」就退出。而打包后的 exe 里，Edge 的 --app 窗口
+    可能因为已有实例、profile 被占、策略拦截等原因没接管，页面根本没加载，
+    自然没有心跳。于是后台服务在 2 分钟后把自己关掉，用户看到的就是
+    "双击 exe，窗口没出来"。
 
-    改由页面发心跳：页面在 → 心跳在；窗口关 → 心跳停 30 秒 → 服务退出。
-    宽限期 grace 秒内不判定，留给页面加载。
+    现在改成两段式：
+      · **从没收到过心跳** → 永不自杀。服务一直挂着，用户随时可手动打开地址。
+      · 收到过心跳后又停了 → 窗口确实被关了，正常退出。
+
+    另外，20 秒还没动静就用默认浏览器兜底打开一次，把"没反应"变成"至少有个页面"。
+
+    注意：这里**不直接调 httpd.shutdown()**。从非服务线程调它会在某些时序下卡住
+    （实测 join 10 秒都退不出来）。改成只置一个 Event，由主线程去关服务。
     """
     started = time.time()
-    while True:
-        time.sleep(3)
-        if time.time() - started < grace:
+    seen_heartbeat = False
+    fallback_done = False
+    try:
+        url = build_url(httpd.server_address[1])
+    except Exception:  # noqa: BLE001
+        url = "http://127.0.0.1:47821/"
+    last_hint = 0.0
+
+    while not stop_event.is_set():
+        time.sleep(2)
+        if stop_event.is_set():
+            return
+        idle = server.seconds_since_heartbeat()
+        elapsed = time.time() - started
+
+        # 用计数器而不是采样时间：只要页面发过任何一次心跳，就算"连上过"
+        if not seen_heartbeat and server.heartbeat_count() > 0:
+            seen_heartbeat = True
+
+        if not seen_heartbeat:
+            if not fallback_done and elapsed > 12:
+                fallback_done = True
+                print(f"内置窗口没有连上，改用默认浏览器打开: {url}")
+                try:
+                    webbrowser.open(url)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"默认浏览器也打不开: {exc}")
+            if elapsed - last_hint > 60:
+                last_hint = elapsed
+                print(f"等待界面连接中…（也可以在浏览器里手动打开 {url}）")
             continue
-        if server.seconds_since_heartbeat() > idle_limit:
+
+        if elapsed < grace:
+            continue
+        if idle > idle_limit:
             print("页面已关闭，正在退出…")
-            try:
-                httpd.shutdown()
-            except Exception:  # noqa: BLE001
-                pass
+            stop_event.set()
             return
 
 
@@ -250,14 +291,19 @@ def main(argv: list[str] | None = None) -> int:
         print("  未能拉起内置窗口，已用系统默认浏览器打开。")
         print("  如果浏览器没弹出来，手动访问上面的地址即可。")
 
-    # 用页面心跳判活，而不是靠浏览器进程句柄
+    # 用页面心跳判活，而不是靠浏览器进程句柄。
+    # 看门狗只负责置位 stop_event，关服务由主线程做（跨线程 shutdown 会卡住）。
+    stop_event = threading.Event()
     threading.Thread(
-        target=watch_window, args=(httpd,), kwargs={"grace": grace, "idle_limit": idle_limit}, daemon=True
+        target=watch_window,
+        args=(httpd, stop_event),
+        kwargs={"grace": grace, "idle_limit": idle_limit},
+        daemon=True,
     ).start()
 
     try:
-        while True:
-            time.sleep(1)
+        while not stop_event.wait(0.5):
+            pass
     except KeyboardInterrupt:
         print("\n正在退出…")
     finally:
