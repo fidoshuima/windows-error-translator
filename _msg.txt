@@ -1,0 +1,20 @@
+﻿feat: 增加图形安装器（Setup.exe）
+
+解决的问题：直接拷 exe 到别人电脑上没有安装形态——无快捷方式、无卸载入口，
+单文件版每次启动还要解压到 %TEMP%（受限环境会失败）。
+
+installer/setup.py：
+- 图形向导：选择安装位置、桌面/开始菜单快捷方式、装完即启动
+- 静默模式：--silent --dir PATH（自动化用）
+- 卸载：--uninstall，读注册表定位安装目录，先读后删（顺序错了会删错位置）
+- 写 HKCU 卸载项（DisplayName/Version/Publisher/InstallLocation/EstimatedSize）
+- 安装到用户目录，全程不需要管理员权限
+- 失败写 %TEMP%\wet_setup.log，并给出可操作的错误提示
+
+build_installer.py：
+- 复用便携版做负载，打成 payload.zip 内嵌进 Setup.exe（27MB）
+
+实测（同一套 install/uninstall 代码）：
+- 安装 60 个文件、双快捷方式、注册表项齐全
+- 装好后原生窗口正常启动（47MB）
+- 卸载后目录/快捷方式/注册表全部清除，用户数据按选项保留
