@@ -30,6 +30,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "Windows报错人话翻译器"
+# 产物文件名必须是纯 ASCII：pythonnet 的 .NET 加载器解析不了含中文的程序路径，
+# 会导致原生窗口起不来（实测：中文路径 100% 失败，改成英文就正常）。
+EXE_STEM = "WindowsErrorTranslator"
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 
@@ -75,8 +78,8 @@ def build(mode: str = "onefile") -> int:
     ]
 
     suffix = name_suffix()
-    base_name = f"{APP_NAME}{suffix}"
-    name = base_name if mode == "onefile" else f"{base_name}-便携版"
+    base_name = f"{EXE_STEM}{suffix}"
+    name = base_name if mode == "onefile" else f"{base_name}-Portable"
     cmd: list[str] = [
         sys.executable,
         "-m",
@@ -92,14 +95,21 @@ def build(mode: str = "onefile") -> int:
         # 只带运行时需要的模块，把用不上的大件排除掉
         "--exclude-module=tkinter",
         "--exclude-module=unittest",
-        "--exclude-module=distutils",
-        "--exclude-module=setuptools",
-        "--exclude-module=pip",
         "--exclude-module=PIL",
         "--exclude-module=numpy",
         "--exclude-module=pandas",
+        # 这些是 pywebview 的可选后端，Windows 上用不到
+        "--exclude-module=gi",
+        "--exclude-module=PyQt5",
+        "--exclude-module=PyQt6",
+        "--exclude-module=PySide2",
+        "--exclude-module=PySide6",
+        "--exclude-module=qtpy",
         # 我们的包要打全（core 下都是动态 import 的）
         "--collect-submodules=core",
+        "--collect-submodules=native",
+        # 原生窗口：pywebview + pythonnet。打包时必须显式收集，
+        # 它们内部有大量按名字动态加载的模块和数据文件。
     ]
     cmd.append("--onefile" if mode == "onefile" else "--onedir")
 
@@ -117,9 +127,9 @@ def build(mode: str = "onefile") -> int:
 
 def report() -> int:
     suffix = name_suffix()
-    base_name = f"{APP_NAME}{suffix}"
+    base_name = f"{EXE_STEM}{suffix}"
     exe = DIST / f"{base_name}.exe"
-    portable = DIST / f"{base_name}-便携版" / f"{base_name}-便携版.exe"
+    portable = DIST / f"{base_name}-Portable" / f"{base_name}-Portable.exe"
     ok = False
     print("\n" + "=" * 60)
     if exe.exists():
@@ -128,7 +138,7 @@ def report() -> int:
         print(f"             {exe.stat().st_size / (1024 * 1024):.1f} MB")
     if portable.exists():
         ok = True
-        total = sum(f.stat().st_size for f in (DIST / f"{base_name}-便携版").rglob("*") if f.is_file())
+        total = sum(f.stat().st_size for f in (DIST / f"{base_name}-Portable").rglob("*") if f.is_file())
         print(f"  便携版  ：{portable}")
         print(f"             整个文件夹 {total / (1024 * 1024):.1f} MB")
     if not ok:

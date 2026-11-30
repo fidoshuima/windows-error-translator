@@ -51,8 +51,21 @@ def app_dir() -> Path:
     if _APP_DIR is not None:
         return _APP_DIR
 
-    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
-    candidates = [Path(base) / APP_DIR_NAME]
+    base = (
+        os.environ.get("LOCALAPPDATA")
+        or os.environ.get("APPDATA")
+        or os.environ.get("USERPROFILE")
+        or ""
+    ).strip()
+
+    # 关键：环境变量可能为空（精简环境、从服务/计划任务启动等），
+    # 空串会让 Path("")/"WindowsErrorTranslator" 变成**相对路径**，
+    # 于是数据被写到当前工作目录下——排查时看到日志跑到项目目录里就是这么来的。
+    base_path = Path(base) if base else Path.home()
+    if not base_path.is_absolute():
+        base_path = Path.home()
+
+    candidates = [base_path / APP_DIR_NAME]
 
     import tempfile
 

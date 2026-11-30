@@ -359,7 +359,10 @@
     setCssVar('--bg-url', url ? `url("${url}")` : 'none');
     const opacity = Math.max(0.2, Math.min(1, (Number(state.settings.bg_opacity) || 100) / 100));
     setCssVar('--bg-image-opacity', String(opacity));
-    setCssVar('--bg-image-blur', `${Number(state.settings.bg_blur) || 0}px`);
+    const blurPx = Number(state.settings.bg_blur) || 0;
+    setCssVar('--bg-image-blur', `${blurPx}px`);
+    // 模糊为 0 时不生成 filter：全屏元素带 filter 会强制独立合成层，纯亏
+    setCssVar('--bg-image-filter', blurPx > 0 ? `blur(${blurPx}px) saturate(108%)` : 'none');
     if (photo) photo.style.backgroundImage = url ? `url("${url}")` : 'none';
     applyScrim(BG.palette);
     scheduleBake();
@@ -586,9 +589,12 @@
     if (!url) return false;
     PERF.baking = true;
     try {
-      return await window.WetLens.bakeAll(LENS_TARGETS, url);
+      const ok = await window.WetLens.bakeAll(LENS_TARGETS, url);
+      if (!ok) window.__lensError = '背景图未加载或烘焙未产出';
+      return ok;
     } catch (err) {
       console.warn('玻璃烘焙失败', err);
+      window.__lensError = String(err && err.message || err);
       return false;
     } finally {
       PERF.baking = false;

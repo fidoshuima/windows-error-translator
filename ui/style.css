@@ -172,7 +172,9 @@ body {
   background-position: center;
   background-repeat: no-repeat;
   opacity: var(--bg-image-opacity, 1);
-  filter: blur(var(--bg-image-blur, 0px)) saturate(108%);
+  /* 模糊为 0 时不挂 filter：全屏元素只要带 filter 就会强制独立合成层，
+     在核显上是白给的开销。JS 会在需要模糊时才把 --bg-image-blur 设成非 0。 */
+  filter: var(--bg-image-filter, none);
   transform: scale(1.06); /* 模糊时避免边缘露出底色 */
   transition: opacity var(--mid), filter var(--mid);
   will-change: opacity, filter;
@@ -301,6 +303,21 @@ kbd {
    ========================================================================= */
 
 /* ---- 烘焙玻璃（默认）：把折射算成静态图，运行期完全不跑滤镜 ---- */
+html[data-perf="lens"] .composer,
+html[data-perf="lens"] .verdict-card,
+html[data-perf="lens"] .ai-block,
+html[data-perf="lens"] .card,
+html[data-perf="lens"] .toast,
+html[data-perf="lens"] .search,
+html[data-perf="lens"] .primary,
+html[data-perf="lens"] .dropzone-hint {
+  /* 这些卡片本来就在烘焙好的玻璃面板之上，再叠一层实时模糊纯属浪费——
+     var(--hyalite, blur(6px)) 在 lens 档没有 --hyalite，会回落到 blur(6px)，
+     等于每帧又跑一次模糊。这里直接关掉。 */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 html[data-perf="lens"] .sidebar,
 html[data-perf="lens"] .main {
   backdrop-filter: none !important;

@@ -50,17 +50,41 @@ BROWSER_CANDIDATES = [
 _STREAM_LOG: Path | None = None
 
 
-def redirect_streams() -> None:
-    """pythonw.exe 下 sys.stdout / sys.stderr 是 None。
+class _Tee:
+    """同时写到文件（和原有输出）。
 
-    这是用 pythonw 启动 GUI 程序最容易踩的坑：任何一句 print() 都会抛
-    AttributeError: 'NoneType' object has no attribute 'write'，
-    而进程没有任何窗口、没有任何输出，用户看到的现象是"双击了，没反应"。
-
-    这里把它们重定向到日志文件，既救活 print，又留下排错线索。
+    为什么需要：打包成 windowed exe 后，stdout 有时是 None、有时是个块缓冲的管道，
+    结果就是"程序有输出但看不到"——用户报问题、我排查，都拿不到线索。
+    改成无论如何都往 runtime.log 写一份，并且每条立刻 flush。
     """
+
+    def __init__(self, *streams) -> None:
+        self._streams = [s for s in streams if s is not None]
+
+    def write(self, data: str) -> int:
+        for stream in self._streams:
+            try:
+                stream.write(data)
+                stream.flush()
+            except Exception:  # noqa: BLE001
+                pass
+        return len(data)
+
+    def flush(self) -> None:
+        for stream in self._streams:
+            try:
+                stream.flush()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def isatty(self) -> bool:
+        return False
+
+
+def redirect_streams() -> None:
+    """把 stdout/stderr 同时写进日志文件，保证任何启动方式都有日志可查。"""
     global _STREAM_LOG
-    if sys.stdout is not None and sys.stderr is not None:
+    if _STREAM_LOG is not None:
         return
     try:
         target: Path = store.app_dir() / "runtime.log"
@@ -74,10 +98,10 @@ def redirect_streams() -> None:
         handle = open(target, "a", encoding="utf-8", buffering=1, errors="replace")
     except OSError:
         handle = open(os.devnull, "w", encoding="utf-8")
-    if sys.stdout is None:
-        sys.stdout = handle
-    if sys.stderr is None:
-        sys.stderr = handle
+
+    sys.stdout = _Tee(sys.stdout, handle)
+    sys.stderr = _Tee(sys.stderr, handle)
+    print(f"\n===== 启动 {time.strftime('%Y-%m-%d %H:%M:%S')} =====")
 
 
 def show_fatal(message: str) -> None:
@@ -134,6 +158,20 @@ def port_free(port: int) -> bool:
             return True
         except OSError:
             return False
+
+
+def _non_ascii_path() -> bool:
+    """程序所在路径是否含非 ASCII 字符。
+
+    实测：pythonnet 的 .NET 加载器解析不了含中文的路径，
+    结果是原生窗口起不来、回落浏览器。所以启动时明确提示。
+    """
+    try:
+        target = sys.executable if getattr(sys, "frozen", False) else str(ROOT)
+        target.encode("ascii")
+        return False
+    except (UnicodeEncodeError, TypeError):
+        return True
 
 
 def is_admin() -> bool:
@@ -301,11 +339,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="指定端口（默认自动选择）")
     parser.add_argument("--no-window", action="store_true", help="只启动服务，不打开窗口")
     parser.add_argument("--browser", action="store_true", help="强制用普通浏览器打开")
+    parser.add_argument("--ui", choices=("native", "web"), default="native",
+                        help="界面类型：native=原生窗口（默认，不启动浏览器）；web=浏览器界面")
+    parser.add_argument("--app-window", action="store_true",
+                        help="用 Edge/Chrome 的 --app 模式开无地址栏窗口（部分机器会空白，慎用）")
     parser.add_argument("--debug", action="store_true", help="打开调试日志")
     args = parser.parse_args(argv)
 
     if args.debug:
         os.environ["WET_DEBUG"] = "1"
+
+    # 原生界面直接调 core，不需要起 HTTP 服务，也不用任何浏览器
+    if args.ui == "native":
+        print("=" * 62)
+        print(f"  {APP_NAME}  v{APP_VERSION}")
+        print(f"  开发者: {DEVELOPER}   ·   许可: MIT")
+        print(f"  界面: 原生窗口（Tkinter），不启动浏览器")
+        print(f"  数据目录: {store.app_dir()}")
+        print("=" * 62)
+        from native import App
+        try:
+            App().run()
+        except Exception as exc:  # noqa: BLE001
+            import traceback
+            detail = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+            print(f"界面启动失败: {detail}")
+            show_fatal(f"界面启动失败：{detail}")
+            return 1
+        return 0
 
     # 便于自动化测试与调试：放宽/收紧判活窗口
     grace = float(os.environ.get("WET_GRACE", "90") or 90)
@@ -339,7 +400,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  服务地址: {url}")
     print(f"  数据目录: {store.app_dir()}")
     print(f"  管理员权限: {'是' if is_admin() else '否（本程序不需要，出现异常时可据此判断）'}")
-    print(f"  浏览器: {find_browser() or '未找到 Edge/Chrome，将用默认浏览器'}")
+    print(f"  程序路径: {sys.executable}")
+    if _non_ascii_path():
+        print("  ⚠ 程序路径含非 ASCII 字符（中文等），原生窗口可能无法启动。")
+        print("    建议把整个文件夹移到纯英文路径下，例如 C:\\Apps\\WindowsErrorTranslator")
     print("  关掉程序窗口即可退出；也可以按 Ctrl+C 结束。")
     print("=" * 62)
 
@@ -353,11 +417,19 @@ def main(argv: list[str] | None = None) -> int:
             httpd.shutdown()
         return 0
 
-    browser = None if args.browser else find_browser()
-    proc = open_window(url, browser)
-    if proc is None:
-        print("  未能拉起内置窗口，已用系统默认浏览器打开。")
-        print("  如果浏览器没弹出来，手动访问上面的地址即可。")
+    # 默认用系统默认浏览器打开：这是唯一在所有机器上都可靠的方式。
+    # Edge 的 --app 窗口在部分机器上会"窗口出来了但页面空白"（profile 被挡、策略拦截等），
+    # 想要无地址栏窗口时加 --app-window 自己承担风险。
+    if args.app_window:
+        browser = None if args.browser else find_browser()
+        proc = open_window(url, browser)
+        if proc is not None:
+            print("  已用 --app 模式打开无地址栏窗口。")
+        else:
+            print("  --app 模式不可用，已改用默认浏览器。")
+    else:
+        webbrowser.open(url)
+        print(f"  已用默认浏览器打开: {url}")
 
     # 用页面心跳判活，而不是靠浏览器进程句柄。
     # 看门狗只负责置位 stop_event，关服务由主线程做（跨线程 shutdown 会卡住）。

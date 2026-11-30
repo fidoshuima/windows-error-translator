@@ -89,10 +89,17 @@ _heartbeat = {"ts": time.time(), "count": 0}
 _heartbeat_lock = threading.Lock()
 
 
+_first_heartbeat_logged = False
+
+
 def touch_heartbeat() -> None:
+    global _first_heartbeat_logged
     with _heartbeat_lock:
         _heartbeat["ts"] = time.time()
         _heartbeat["count"] = int(_heartbeat["count"]) + 1
+        if not _first_heartbeat_logged:
+            _first_heartbeat_logged = True
+            print("界面已连接（首次心跳）")
 
 
 def seconds_since_heartbeat() -> float:
