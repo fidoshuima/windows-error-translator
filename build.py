@@ -127,6 +127,41 @@ def build(mode: str = "onefile") -> int:
     return result.returncode
 
 
+def add_helpers(portable_dir: Path) -> None:
+    """把安装/卸载批处理复制进便携版目录。
+
+    这两个 .bat 是纯 ASCII，双击即用，不依赖任何自解压——
+    单文件 Setup.exe 在部分机器上会因为无法解压到 %TEMP% 而直接失败。
+    """
+    for name in ("安装.bat", "卸载.bat", "启动.bat"):
+        src = ROOT / "installer" / name
+        if src.exists():
+            try:
+                shutil.copy2(src, portable_dir / name)
+            except OSError:
+                pass
+
+    # 说明文件转成 UTF-8 with BOM：Windows 记事本对无 BOM 的 UTF-8 中文会乱码
+    readme_src = ROOT / "installer" / "请先读我.txt"
+    if readme_src.exists():
+        try:
+            text = readme_src.read_text(encoding="utf-8")
+            (portable_dir / "请先读我.txt").write_text(text, encoding="utf-8-sig")
+        except OSError:
+            pass
+
+
+def zip_portable(portable_dir: Path) -> Path | None:
+    """打成 zip，作为主分发形式（解压即用，没有任何安装步骤）。"""
+    if not portable_dir.exists():
+        return None
+    target = DIST / f"{EXE_STEM}-Portable.zip"
+    if target.exists():
+        target.unlink()
+    shutil.make_archive(str(target.with_suffix("")), "zip", root_dir=str(portable_dir))
+    return target if target.exists() else None
+
+
 def report() -> int:
     suffix = name_suffix()
     base_name = f"{EXE_STEM}{suffix}"
@@ -143,6 +178,9 @@ def report() -> int:
         total = sum(f.stat().st_size for f in (DIST / f"{base_name}-Portable").rglob("*") if f.is_file())
         print(f"  便携版  ：{portable}")
         print(f"             整个文件夹 {total / (1024 * 1024):.1f} MB")
+    zip_path = zip_portable(DIST / f"{EXE_STEM}-Portable")
+    if zip_path:
+        print(f"  便携压缩包：{zip_path.name}  {zip_path.stat().st_size / (1024 * 1024):.1f} MB")
     if not ok:
         print("  打包失败：没有生成 exe。")
         return 1
@@ -159,11 +197,19 @@ def main() -> int:
         return 1
     if "--fast" not in sys.argv:
         clean()
-    for mode in ("onefile", "onedir"):
+    # 默认只出目录版 + zip。单文件版需要 --onefile 显式开启：
+    # 它启动时要解压到 %TEMP%，在被策略/杀软限制的机器上会直接失败，
+    # 表现就是"Could not create temporary directory"，且 windowed 模式下用户看不到原因。
+    modes = ["onedir"]
+    if "--onefile" in sys.argv:
+        modes.insert(0, "onefile")
+
+    for mode in modes:
         code = build(mode)
         if code != 0:
             print(f"\nPyInstaller 返回 {code}（{mode}）")
             return code
+    add_helpers(DIST / f"{EXE_STEM}-Portable")
     return report()
 
 

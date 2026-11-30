@@ -1,0 +1,8 @@
+
+===== 启动 2026-11-30 22:58:51 =====
+没有权限写入：C:\Users\Fidos\AppData\Local\Programs\WindowsErrorTranslator
+
+请换一个位置，例如 D:\Apps\WindowsErrorTranslator，
+或直接用默认位置（用户目录，不需要管理员）。
+
+原始错误：[WinError 5] 拒绝访问。: 'C:\\Users\\Fidos\\AppData\\Local\\Programs\\WindowsErrorTranslator'

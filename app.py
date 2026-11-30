@@ -411,6 +411,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="指定端口（默认自动选择）")
     parser.add_argument("--no-window", action="store_true", help="只启动服务，不打开窗口")
     parser.add_argument("--browser", action="store_true", help="强制用普通浏览器打开")
+    parser.add_argument("--install", action="store_true", help="安装到本机（复制文件、建快捷方式、注册卸载项）")
+    parser.add_argument("--uninstall", action="store_true", help="卸载")
+    parser.add_argument("--dir", default="", help="配合 --install 指定安装目录")
+    parser.add_argument("--no-desktop", action="store_true", help="不创建桌面快捷方式")
+    parser.add_argument("--remove-data", action="store_true", help="卸载时同时删除用户数据")
     parser.add_argument("--ui", choices=("native", "web"), default="web",
                         help="界面类型：native=原生窗口（默认，不启动浏览器）；web=浏览器界面")
     parser.add_argument("--app-window", action="store_true",
@@ -420,6 +425,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.debug:
         os.environ["WET_DEBUG"] = "1"
+
+    # ---- 安装 / 卸载：纯命令行完成，不启动服务也不需要界面
+    if args.install or args.uninstall:
+        from core import installer
+        if args.uninstall:
+            ok, detail = installer.uninstall(args.remove_data)
+        else:
+            target = Path(args.dir) if args.dir else None
+            ok, detail = installer.install(target, desktop=not args.no_desktop)
+        print(detail)
+        return 0 if ok else 1
 
     # 原生界面直接调 core，不需要起 HTTP 服务，也不用任何浏览器
     if args.ui == "native":

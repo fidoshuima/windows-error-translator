@@ -62,7 +62,27 @@ python app.py
 
 **没有 `pip install`。** 没有 requirements.txt。因为一个都不用装。
 
-### 方式四：自己打包成 exe
+### 方式四：分发与安装（给别人用）
+
+**只发一个压缩包**：`dist/WindowsErrorTranslator-Portable.zip`（约 15 MB）
+
+用户解压后：
+
+| 想要 | 双击 |
+| --- | --- |
+| 直接使用 | `启动.bat`（出错会显示错误）或 `WindowsErrorTranslator-Portable.exe` |
+| 装到系统里（桌面快捷方式、控制面板可卸载） | `安装.bat` |
+| 卸载 | `卸载.bat` |
+
+**不要在分发里放"单文件 exe"或"Setup.exe"。** 这两类都是 PyInstaller 单文件格式，
+启动时要先把自己解压到 `%TEMP%`。在策略受限、杀软拦截、临时目录被重定向的机器上，
+这一步会失败并弹「Could not create temporary directory」——而且 windowed 模式下
+用户往往连这个提示都看不到，表现就是"双击没反应"。
+
+目录版（zip 里这套）不需要任何解压，所以不挑环境。安装动作也做进了程序本体
+（`程序.exe --install`），用批处理调用，全程没有任何自解压环节。
+
+### 方式五：自己打包成 exe
 
 ```powershell
 python -m pip install pyinstaller
