@@ -48,6 +48,7 @@ BROWSER_CANDIDATES = [
 ]
 
 _STREAM_LOG: Path | None = None
+_PROFILE_DIR: Path | None = None
 
 
 class _Tee:
@@ -233,16 +234,76 @@ def clean_stale_locks(profile_dir: Path) -> None:
             pass
 
 
+def show_splash_until_connected(timeout: float = 90.0) -> None:
+    """在页面加载期间显示一个提示窗。
+
+    为什么需要：`--app` 模式用全新 profile 冷启动时，浏览器要先初始化配置目录，
+    在低配机器上要 20-40 秒，这段时间窗口是**空白**的。
+    用户会以为"打不开"。这里先弹一个"正在启动"的小窗，等页面发出第一次心跳就自动关掉。
+    """
+    try:
+        import tkinter as tk
+    except ImportError:
+        return
+
+    try:
+        root = tk.Tk()
+    except Exception:  # noqa: BLE001
+        return
+
+    root.title(APP_NAME)
+    root.geometry("440x170")
+    root.configure(bg="#131315")
+    root.resizable(False, False)
+    try:
+        root.attributes("-topmost", True)
+    except Exception:  # noqa: BLE001
+        pass
+
+    tk.Label(root, text=APP_NAME, bg="#131315", fg="#ECEEF6",
+             font=("Microsoft YaHei UI", 13, "bold")).pack(pady=(28, 6))
+    tip = tk.Label(root, text="正在启动界面…", bg="#131315", fg="#A3A8BE",
+                   font=("Microsoft YaHei UI", 10))
+    tip.pack()
+    detail = tk.Label(root, text="首次启动要初始化浏览器配置，可能需要 20-40 秒",
+                      bg="#131315", fg="#6C7189", font=("Microsoft YaHei UI", 9))
+    detail.pack(pady=(4, 0))
+
+    deadline = time.time() + timeout
+
+    def poll() -> None:
+        if server.heartbeat_count() > 0:
+            root.destroy()
+            return
+        left = deadline - time.time()
+        if left <= 0:
+            tip.configure(text="界面还没连上，已尝试用默认浏览器打开")
+            root.after(1500, root.destroy)
+            return
+        tip.configure(text=f"正在启动界面…（已等 {int(timeout - left)} 秒）")
+        root.after(400, poll)
+
+    root.after(400, poll)
+    try:
+        root.mainloop()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def open_window(url: str, browser: str | None) -> subprocess.Popen | None:
-    """用 --app 模式开一个无地址栏窗口；失败则退回默认浏览器。"""
-    profile_dir = pick_profile_dir()
-    if profile_dir is None:
-        print("找不到可写的浏览器配置目录，直接改用默认浏览器")
-        webbrowser.open(url)
-        print(f"已用默认浏览器打开: {url}")
-        return None
-    print(f"窗口配置目录: {profile_dir}")
-    clean_stale_locks(profile_dir)
+    """用 --app 模式开一个无地址栏窗口；失败则退回默认浏览器。
+
+    关键改动：**每次启动都用全新的临时 profile**。
+
+    之前复用固定目录，踩了两个坑：
+      · 提权运行过一次后，目录变成管理员独占，普通权限再也打不开（窗口空白）；
+      · 浏览器被强杀会留下 SingletonLock，下次直接起不来。
+    临时目录用完即删，这两个问题都不存在了。
+    """
+    global _PROFILE_DIR
+    profile_dir = Path(tempfile.mkdtemp(prefix="wet-profile-"))
+    _PROFILE_DIR = profile_dir
+    print(f"窗口配置目录（临时）: {profile_dir}")
 
     if browser:
         args = [
@@ -268,6 +329,17 @@ def open_window(url: str, browser: str | None) -> subprocess.Popen | None:
     webbrowser.open(url)
     print(f"已用默认浏览器打开: {url}")
     return None
+
+
+def cleanup_profile() -> None:
+    """退出时删掉临时 profile，别在 Temp 里留垃圾。"""
+    if _PROFILE_DIR is None:
+        return
+    import shutil
+    try:
+        shutil.rmtree(_PROFILE_DIR, ignore_errors=True)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def build_url(port: int) -> str:
@@ -339,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=0, help="指定端口（默认自动选择）")
     parser.add_argument("--no-window", action="store_true", help="只启动服务，不打开窗口")
     parser.add_argument("--browser", action="store_true", help="强制用普通浏览器打开")
-    parser.add_argument("--ui", choices=("native", "web"), default="native",
+    parser.add_argument("--ui", choices=("native", "web"), default="web",
                         help="界面类型：native=原生窗口（默认，不启动浏览器）；web=浏览器界面")
     parser.add_argument("--app-window", action="store_true",
                         help="用 Edge/Chrome 的 --app 模式开无地址栏窗口（部分机器会空白，慎用）")
@@ -421,13 +493,17 @@ def main(argv: list[str] | None = None) -> int:
     # Edge 的 --app 窗口在部分机器上会"窗口出来了但页面空白"（profile 被挡、策略拦截等），
     # 想要无地址栏窗口时加 --app-window 自己承担风险。
     if args.app_window:
-        browser = None if args.browser else find_browser()
-        proc = open_window(url, browser)
+        # 无地址栏窗口：每次用全新临时 profile，避开"窗口开了但页面空白"
+        proc = open_window(url, None if args.browser else find_browser())
         if proc is not None:
             print("  已用 --app 模式打开无地址栏窗口。")
+            # 等页面连上（期间显示提示窗，避免用户以为打不开）
+            show_splash_until_connected()
         else:
-            print("  --app 模式不可用，已改用默认浏览器。")
+            print("  已改用默认浏览器打开。")
     else:
+        # 默认：系统默认浏览器。这是唯一在所有机器上都能保证渲染出来的方式
+        # （--app 窗口在部分机器上会因为 profile / 策略问题显示空白页）。
         webbrowser.open(url)
         print(f"  已用默认浏览器打开: {url}")
 
@@ -447,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\n正在退出…")
     finally:
+        cleanup_profile()
         try:
             httpd.shutdown()
         except Exception:  # noqa: BLE001

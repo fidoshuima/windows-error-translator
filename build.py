@@ -93,9 +93,9 @@ def build(mode: str = "onefile") -> int:
         f"--workpath={BUILD}",
         f"--specpath={ROOT}",
         # 只带运行时需要的模块，把用不上的大件排除掉
-        "--exclude-module=tkinter",
+        # 注意：tkinter 绝对不能排除——原生界面靠它，排掉的话 exe 一启动就崩，
+        # 而且 windowed 模式连报错都看不到（这个坑踩过一次）。
         "--exclude-module=unittest",
-        "--exclude-module=PIL",
         "--exclude-module=numpy",
         "--exclude-module=pandas",
         # 这些是 pywebview 的可选后端，Windows 上用不到
@@ -108,6 +108,8 @@ def build(mode: str = "onefile") -> int:
         # 我们的包要打全（core 下都是动态 import 的）
         "--collect-submodules=core",
         "--collect-submodules=native",
+        # tkinter 的 tcl/tk 运行时是按数据文件带的，必须显式收集
+        "--collect-all=tkinter",
         # 原生窗口：pywebview + pythonnet。打包时必须显式收集，
         # 它们内部有大量按名字动态加载的模块和数据文件。
     ]
