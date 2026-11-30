@@ -64,16 +64,11 @@ def clean() -> None:
 
 
 def build(mode: str = "onefile") -> int:
-    # --add-data 的格式是 "源;目标"，Windows 用分号
+    # --add-data 的格式是 "源;目标"，Windows 用分号。
+    # ui 整个目录一起打，避免以后新增前端文件忘了加（lens.js 就漏过一次）。
     add_data = [
         (ROOT / "data", "data"),
-        (ROOT / "ui" / "style.css", "ui"),
-        (ROOT / "ui" / "app.js", "ui"),
-        (ROOT / "ui" / "index.html", "ui"),
-        (ROOT / "ui" / "favicon.svg", "ui"),
-        (ROOT / "ui" / "favicon.ico", "ui"),
-        (ROOT / "ui" / "vendor", "ui/vendor"),
-        (ROOT / "ui" / "backgrounds", "ui/backgrounds"),
+        (ROOT / "ui", "ui"),
         (ROOT / "README.md", "."),
         (ROOT / "LICENSE", "."),
         (ROOT / "NOTICE.md", "."),

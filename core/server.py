@@ -269,6 +269,32 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/crashscan":
+            from . import crashscan
+
+            analyze = query.get("analyze", ["1"])[0] not in ("0", "false")
+            self._send_json({"ok": True, **crashscan.scan(analyze_dumps=analyze)})
+            return
+
+        # ------------------------------------------------------ 系统工具
+        if path == "/api/sysops/actions":
+            try:
+                from . import sysops
+            except ImportError:
+                self._send_json({"ok": False, "error": "系统工具模块缺失（core/sysops.py）"}, 503)
+                return
+            self._send_json({"ok": True, "actions": sysops.list_actions(), "status": sysops.status()})
+            return
+
+        if path == "/api/sysops/status":
+            try:
+                from . import sysops
+            except ImportError:
+                self._send_json({"ok": False, "error": "系统工具模块缺失"}, 503)
+                return
+            self._send_json({"ok": True, "status": sysops.status()})
+            return
+
         if path == "/api/backgrounds":
             items = backgrounds.all_items()
             current_bg = backgrounds.current()
@@ -416,6 +442,22 @@ class Handler(BaseHTTPRequestHandler):
                 report,
             ]
             self._send_json({"ok": True, "markdown": "\n".join(lines)})
+            return
+
+        # ------------------------------------------------------ 系统工具
+        if path == "/api/sysops/run":
+            try:
+                from . import sysops
+            except ImportError:
+                self._send_json({"ok": False, "error": "系统工具模块缺失"}, 503)
+                return
+            body = self._read_json()
+            action_id = str(body.get("action_id") or "")
+            params = body.get("params") or {}
+            if not action_id:
+                self._send_json({"ok": False, "error": "缺少 action_id"}, 400)
+                return
+            self._send_json({"ok": True, "result": sysops.run(action_id, params)})
             return
 
         # ------------------------------------------------------ 背景图

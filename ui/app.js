@@ -362,6 +362,7 @@
     setCssVar('--bg-image-blur', `${Number(state.settings.bg_blur) || 0}px`);
     if (photo) photo.style.backgroundImage = url ? `url("${url}")` : 'none';
     applyScrim(BG.palette);
+    scheduleBake();
   }
 
   async function loadBackgrounds() {
@@ -569,7 +570,39 @@
   //   balanced 均衡：普通 backdrop-filter 模糊
   //   smooth   流畅：完全不用实时模糊，面板改成不透明衬底
 
-  const PERF = { fps: 0, resolved: 'balanced', measured: false };
+  const PERF = { fps: 0, resolved: 'lens', measured: false, baking: false };
+
+  // 烘焙的玻璃目标：只有两块大面积面板值得做。
+  // 卡片太小，烘焙反而浪费，直接用半透明衬底即可。
+  const LENS_TARGETS = [
+    ['.sidebar', { band: 42, strength: 2.8, specular: 0.42 }, '--lens-bg'],
+    ['.main', { band: 42, strength: 2.8, specular: 0.38 }, '--lens-bg'],
+  ];
+
+  /** 把折射烘焙成静态图（零运行期成本）。背景没选图时返回 false。 */
+  async function bakeGlass() {
+    if (!window.WetLens || PERF.baking) return false;
+    const url = BG.currentUrl || '';
+    if (!url) return false;
+    PERF.baking = true;
+    try {
+      return await window.WetLens.bakeAll(LENS_TARGETS, url);
+    } catch (err) {
+      console.warn('玻璃烘焙失败', err);
+      return false;
+    } finally {
+      PERF.baking = false;
+    }
+  }
+
+  /** 窗口尺寸/背景/主题变了都要重新烘焙。 */
+  let bakeTimer = 0;
+  function scheduleBake() {
+    clearTimeout(bakeTimer);
+    bakeTimer = setTimeout(() => {
+      if (PERF.resolved === 'lens') bakeGlass();
+    }, 220);
+  }
 
   /** 用 requestAnimationFrame 实测约 1.2 秒的帧率。
    *
@@ -605,12 +638,9 @@
   function resolvePerfMode() {
     const mode = state.settings.perf_mode || 'auto';
     if (mode !== 'auto') return mode;
-    if (!PERF.measured) return 'balanced';
-    // 门槛定得保守：精致档只在帧率真的充裕时才上，
-    // 因为它是"每帧重算位移图"，核显机器一开就卡。
-    if (PERF.fps >= 55) return 'quality';
-    if (PERF.fps >= 26) return 'balanced';
-    return 'smooth';
+    // 烘焙方案（lens）是零运行期成本的，任何机器都能开，
+    // 所以自动档直接选它；只有烘焙失败才回落到普通模糊。
+    return 'lens';
   }
 
   /** 把已经挂上的折射滤镜全部摘掉（切到低性能档时要还原）。 */
@@ -633,7 +663,17 @@
     PERF.resolved = resolved;
     document.documentElement.dataset.perf = resolved;
 
-    if (resolved === 'quality') {
+    if (resolved === 'lens') {
+      detachGlass();                       // 先摘掉实时滤镜
+      bakeGlass().then((ok) => {
+        if (!ok) {
+          // 没有背景图或烘焙失败：退回普通模糊，界面不会变丑
+          document.documentElement.dataset.perf = 'balanced';
+          PERF.resolved = 'balanced';
+          updatePerfReadout();
+        }
+      });
+    } else if (resolved === 'quality') {
       applyGlass();
     } else {
       detachGlass();
@@ -644,11 +684,15 @@
   function updatePerfReadout() {
     const host = $('#perf-readout');
     if (!host) return;
-    const label = { quality: '精致（SVG 折射）', balanced: '均衡（模糊）', smooth: '流畅（无实时模糊）' };
+    const label = {
+      lens: '液态玻璃（烘焙，零开销）',
+      quality: '实时折射（会卡）',
+      balanced: '普通模糊',
+      smooth: '无实时模糊',
+    };
     const auto = (state.settings.perf_mode || 'auto') === 'auto';
-    host.textContent = PERF.measured
-      ? `实测 ${PERF.fps} FPS · 当前${label[PERF.resolved] || PERF.resolved}${auto ? ' · 自动' : ' · 手动'}`
-      : '正在测帧率…';
+    const fps = PERF.measured ? `实测 ${PERF.fps} FPS · ` : '';
+    host.textContent = `${fps}当前${label[PERF.resolved] || PERF.resolved}${auto ? ' · 自动' : ' · 手动'}`;
   }
 
   async function initPerf() {
@@ -676,6 +720,7 @@
     refreshAccent();
     applyScrim(BG.palette);
     renderPaletteHint();
+    scheduleBake();
     requestAnimationFrame(() => {
       if (PERF.resolved === 'quality') refreshGlass();
     });
@@ -709,7 +754,7 @@
   }
 
   /* ---------------------------------------------------------------- 导航 */
-  const VIEW_TITLE = { home: '翻译', kb: '知识库', history: '历史', settings: '设置', about: '关于' };
+  const VIEW_TITLE = { home: '翻译', kb: '知识库', tools: '工具', history: '历史', settings: '设置', about: '关于' };
 
   function go(view) {
     state.view = view;
@@ -717,6 +762,7 @@
     $$('.nav-item').forEach((node) => node.classList.toggle('active', node.dataset.view === view));
     $('#crumb').textContent = VIEW_TITLE[view] || '';
     $('#viewport').scrollTop = 0;
+    if (view === 'tools') loadTools();
     if (view === 'history') loadHistory();
     if (view === 'kb' && !state.entries.length) loadKb();
     if (view === 'settings') fillSettings();
@@ -1621,6 +1667,196 @@
     });
   }
 
+  /* ---------------------------------------------------------------- 系统工具 */
+  const TOOL_GROUPS = [
+    ['repair', '系统修复', '扫描并修复系统文件、磁盘、网络与更新组件。'],
+    ['perf', '游戏与性能', '电源计划、游戏栏、全屏优化。改动都可以还原。'],
+    ['update', 'Windows 更新', '暂停或恢复自动更新。彻底禁用要谨慎，恢复按钮就在旁边。'],
+  ];
+
+  let toolsLoaded = false;
+
+  async function loadTools(force = false) {
+    if (toolsLoaded && !force) return;
+    const host = $('#sysops-groups');
+    if (!host) return;
+    host.innerHTML = `<div class="card settings-card"><div class="sk-line w60"></div><div class="sk-line w85"></div></div>`;
+    try {
+      const data = await api.get('/api/sysops/actions');
+      toolsLoaded = true;
+      renderTools(data.actions || [], data.status || {});
+    } catch (err) {
+      host.innerHTML = `<div class="card settings-card">
+        <div class="evidence-row warn-row"><span class="dot"></span>
+        <span><b>系统工具不可用</b> ${esc(err.message)}</span></div></div>`;
+    }
+  }
+
+  function riskTag(action) {
+    const bits = [];
+    if (action.needs_admin) bits.push('<span class="tag admin">需要管理员</span>');
+    if (action.risk === 'medium') bits.push('<span class="tag risk-medium">中等风险</span>');
+    if (action.risk === 'high') bits.push('<span class="tag risk-high">高风险</span>');
+    if (action.reversible) bits.push('<span class="tag ok">可还原</span>');
+    if (action.duration_hint) bits.push(`<span class="tag">${esc(action.duration_hint)}</span>`);
+    return bits.join('');
+  }
+
+  function renderTools(actions, status) {
+    const host = $('#sysops-groups');
+    if (!host) return;
+
+    const adminNote = status.is_admin
+      ? '<span class="tag ok">当前已提权</span>'
+      : '<span class="tag">当前未提权 · 需要管理员的动作会弹 UAC</span>';
+
+    let html = '';
+    for (const [group, title, desc] of TOOL_GROUPS) {
+      const items = actions.filter((a) => a.group === group);
+      if (!items.length) continue;
+      html += `
+        <div class="card settings-card tool-group">
+          <div class="card-head">
+            <h3><svg class="ic"><use href="#i-gear"/></svg> ${esc(title)}</h3>
+            ${adminNote}
+          </div>
+          <p class="line-sub" style="margin:-6px 0 14px">${esc(desc)}</p>
+          <div class="action-grid">
+            ${items.map((a) => `
+              <div class="action-card" data-action="${esc(a.id)}">
+                <div class="action-name">${esc(a.name)}</div>
+                <div class="action-meta">${riskTag(a)}</div>
+                <div class="action-desc">${esc(a.desc)}</div>
+                <div class="action-output" id="out-${esc(a.id)}"></div>
+                <div class="action-foot">
+                  <button class="ghost tiny" data-run="${esc(a.id)}">
+                    <svg class="ic"><use href="#i-arrow"/></svg>执行
+                  </button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+    host.innerHTML = html || '<div class="empty">没有可用的系统工具</div>';
+
+    host.querySelectorAll('[data-run]').forEach((btn) => {
+      btn.addEventListener('click', () => runAction(btn.dataset.run, btn));
+    });
+  }
+
+  async function runAction(actionId, btn) {
+    const out = document.getElementById(`out-${actionId}`);
+    const card = btn.closest('.action-card');
+    const name = card ? card.querySelector('.action-name').textContent.trim() : actionId;
+
+    // 高风险动作二次确认
+    const tagText = card ? card.querySelector('.action-meta').textContent : '';
+    if (tagText.includes('高风险') && !confirm(`${name}\n\n这个动作会改动系统设置，确定执行吗？`)) return;
+
+    btn.disabled = true;
+    const oldLabel = btn.innerHTML;
+    btn.innerHTML = '<svg class="ic"><use href="#i-refresh"/></svg>执行中…';
+    if (out) {
+      out.classList.add('show');
+      out.classList.remove('err');
+      out.textContent = '正在执行，需要管理员的动作会弹 UAC 授权框…';
+    }
+    try {
+      const data = await api.post('/api/sysops/run', { action_id: actionId });
+      const r = data.result || {};
+      if (out) {
+        const lines = [r.message || ''];
+        if (r.notes && r.notes.length) lines.push(...r.notes.map((n) => '· ' + n));
+        if (r.output) lines.push('', r.output);
+        out.textContent = lines.join('\n').trim() || '已完成';
+        out.classList.toggle('err', !r.ok);
+      }
+      toast(r.message || (r.ok ? '完成' : '执行失败'), r.ok ? 'ok' : 'err', 3200);
+      if (r.ok && r.changed) loadTools(true);
+    } catch (err) {
+      if (out) {
+        out.classList.add('show', 'err');
+        out.textContent = err.message;
+      }
+      toast(err.message, 'err', 3200);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = oldLabel;
+    }
+  }
+
+  async function runCrashScan() {
+    const host = $('#crashscan-result');
+    const btn = $('#btn-crashscan');
+    if (!host || !btn) return;
+    host.innerHTML = `<div class="sk-line w40"></div><div class="sk-line w85"></div><div class="sk-line w60"></div>`;
+    btn.disabled = true;
+    try {
+      const data = await api.get('/api/crashscan?analyze=1');
+      renderCrashScan(data);
+    } catch (err) {
+      host.innerHTML = `<div class="evidence-row warn-row"><span class="dot"></span><span><b>扫描失败</b> ${esc(err.message)}</span></div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderCrashScan(data) {
+    const host = $('#crashscan-result');
+    if (!host) return;
+    const dumps = data.dumps || [];
+    const events = data.events || [];
+    const byCode = data.by_code || [];
+    const byEvent = data.by_event || [];
+
+    const sevDot = (s) => `<span class="sev-dot ${esc(s || 'medium')}"></span>`;
+
+    let html = `
+      <div class="crash-summary">
+        <div class="crash-stat"><div class="k">崩溃转储</div><div class="v">${dumps.length}</div></div>
+        <div class="crash-stat"><div class="k">崩溃事件</div><div class="v">${events.length}</div></div>
+        <div class="crash-stat"><div class="k">不同停止码</div><div class="v">${byCode.length}</div></div>
+      </div>`;
+
+    if (!dumps.length && !events.length) {
+      html += `<div class="empty">没有找到崩溃记录，这台机器最近很干净。</div>`;
+      host.innerHTML = html;
+      return;
+    }
+
+    if (byCode.length) {
+      html += `<div class="block-title">停止码汇总</div><div class="crash-list">`;
+      for (const item of byCode.slice(0, 8)) {
+        html += `<div class="crash-row">
+          ${sevDot('critical')}
+          <span class="code">${esc(item.code)}</span>
+          <span class="title">${esc((item.titles || []).join(' / ') || '未识别')}</span>
+          <span class="count">×${item.count}</span>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
+    if (events.length) {
+      html += `<div class="block-title" style="margin-top:16px">最近崩溃事件</div><div class="crash-list">`;
+      for (const ev of events.slice(0, 10)) {
+        html += `<div class="crash-row">
+          ${sevDot(ev.id === 41 || ev.id === 1001 ? 'high' : 'medium')}
+          <span class="code">${esc(ev.id)}</span>
+          <span class="title">${esc(ev.time)} · ${esc(ev.provider)} · ${esc((ev.msg || '').slice(0, 60))}</span>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
+    if (byEvent.length) {
+      html += `<p class="fineprint" style="margin-top:12px">事件 ID 分布：` +
+        byEvent.map((e) => `${esc(e.id)}×${e.count}`).join('、') + `</p>`;
+    }
+    html += `<p class="fineprint" style="margin-top:8px">${esc(data.security_note || '')}</p>`;
+    host.innerHTML = html;
+  }
+
   /* ---------------------------------------------------------------- 启动 */
   async function boot() {
     initTheme();
@@ -1672,6 +1908,8 @@
 
     $$('.nav-item').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.view)));
     $('#btn-sys-refresh').addEventListener('click', () => loadSystem(true));
+    if ($('#btn-crashscan')) $('#btn-crashscan').addEventListener('click', runCrashScan);
+    if ($('#btn-tools-refresh')) $('#btn-tools-refresh').addEventListener('click', () => loadTools(true));
 
     $('#use-ai').addEventListener('change', async (event) => {
       const on = event.target.checked;
@@ -1703,6 +1941,7 @@
     });
 
     initPerf();
+    window.addEventListener('resize', scheduleBake);
     loadSystem();
     loadBackgrounds();
 

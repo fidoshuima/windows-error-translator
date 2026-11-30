@@ -22,6 +22,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -135,10 +136,75 @@ def port_free(port: int) -> bool:
             return False
 
 
+def is_admin() -> bool:
+    """当前进程是否提权。只用来写日志，程序本身不需要管理员权限。"""
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _writable(path: Path) -> bool:
+    """真的写一个文件试试，别只靠 os.access（ACL 场景下它会骗人）。"""
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / f".wet_write_test_{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def pick_profile_dir() -> Path | None:
+    """挑一个当前用户**真的能写**的浏览器配置目录。
+
+    为什么需要这个：如果之前用管理员权限运行过一次，Edge 会把 window-profile
+    写成一堆管理员独占的文件；之后再以普通权限启动，Edge 打不开这个 profile，
+    于是窗口根本出不来——用户看到的就是"不用管理员权限就打不开"。
+
+    这里按顺序试几个位置，第一个能写的就用。
+    """
+    candidates = [
+        store.app_dir() / "window-profile",
+        store.app_dir() / "window-profile-2",
+        Path(tempfile.gettempdir()) / "WindowsErrorTranslator" / "window-profile",
+    ]
+    for candidate in candidates:
+        if _writable(candidate):
+            return candidate
+    return None
+
+
+def clean_stale_locks(profile_dir: Path) -> None:
+    """清掉上次浏览器被强杀留下的 Singleton 锁。
+
+    Chromium 系浏览器会在 profile 里放 SingletonLock / SingletonCookie /
+    SingletonSocket。如果上次进程是被任务管理器或崩溃结束的，这些锁会留下，
+    下次用同一个 profile 启动就会直接退出——表现同样是"双击没窗口"。
+    """
+    for name in ("SingletonLock", "SingletonCookie", "SingletonSocket", "lockfile"):
+        target = profile_dir / name
+        try:
+            if target.exists() or target.is_symlink():
+                target.unlink()
+                print(f"已清理残留锁: {name}")
+        except OSError:
+            pass
+
+
 def open_window(url: str, browser: str | None) -> subprocess.Popen | None:
     """用 --app 模式开一个无地址栏窗口；失败则退回默认浏览器。"""
-    profile_dir = store.app_dir() / "window-profile"
-    profile_dir.mkdir(parents=True, exist_ok=True)
+    profile_dir = pick_profile_dir()
+    if profile_dir is None:
+        print("找不到可写的浏览器配置目录，直接改用默认浏览器")
+        webbrowser.open(url)
+        print(f"已用默认浏览器打开: {url}")
+        return None
+    print(f"窗口配置目录: {profile_dir}")
+    clean_stale_locks(profile_dir)
 
     if browser:
         args = [
@@ -272,6 +338,8 @@ def main(argv: list[str] | None = None) -> int:
     print("=" * 62)
     print(f"  服务地址: {url}")
     print(f"  数据目录: {store.app_dir()}")
+    print(f"  管理员权限: {'是' if is_admin() else '否（本程序不需要，出现异常时可据此判断）'}")
+    print(f"  浏览器: {find_browser() or '未找到 Edge/Chrome，将用默认浏览器'}")
     print("  关掉程序窗口即可退出；也可以按 Ctrl+C 结束。")
     print("=" * 62)
 

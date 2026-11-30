@@ -85,6 +85,7 @@
     <nav class="nav" id="nav">
       <button class="nav-item active" data-view="home"><svg class="ic"><use href="#i-translate"/></svg><span>翻译</span></button>
       <button class="nav-item" data-view="kb"><svg class="ic"><use href="#i-book"/></svg><span>知识库</span><b class="nav-tag" id="kb-count">0</b></button>
+      <button class="nav-item" data-view="tools"><svg class="ic"><use href="#i-shield"/></svg><span>工具</span></button>
       <button class="nav-item" data-view="history"><svg class="ic"><use href="#i-clock"/></svg><span>历史</span><b class="nav-tag" id="his-count">0</b></button>
       <button class="nav-item" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></button>
       <button class="nav-item" data-view="about"><svg class="ic"><use href="#i-info"/></svg><span>关于</span></button>
@@ -187,6 +188,30 @@ STOP: 0x0000000A (0x0000000000000008, 0x0000000000000002, ...)
           </div>
         </div>
         <div class="kb-grid" id="kb-list"></div>
+      </section>
+
+      <!-- ---------------- 工具 ---------------- -->
+      <section class="view" id="view-tools">
+        <div class="page-head">
+          <div>
+            <h2>系统工具</h2>
+            <p>本机崩溃体检、系统修复、游戏性能优化、Windows 更新管理。需要管理员的动作会弹一次 UAC，改动都会先备份。</p>
+          </div>
+          <button class="ghost" id="btn-tools-refresh"><svg class="ic"><use href="#i-refresh"/></svg>刷新状态</button>
+        </div>
+
+        <div class="card settings-card">
+          <div class="card-head">
+            <h3><svg class="ic"><use href="#i-doc"/></svg> 本机崩溃体检</h3>
+            <button class="primary" id="btn-crashscan"><svg class="ic"><use href="#i-search"/></svg>扫描崩溃记录</button>
+          </div>
+          <p class="line-sub" style="margin-bottom:12px">
+            读取 <code>C:\Windows\Minidump</code>、<code>%LOCALAPPDATA%\CrashDumps</code> 与事件日志里的崩溃记录，一次性汇总。全部在本机完成。
+          </p>
+          <div id="crashscan-result"></div>
+        </div>
+
+        <div id="sysops-groups"></div>
       </section>
 
       <!-- ---------------- 历史 ---------------- -->
@@ -410,6 +435,8 @@ STOP: 0x0000000A (0x0000000000000008, 0x0000000000000002, ...)
 <div class="toasts" id="toasts"></div>
 <!-- 液态玻璃折射：VII-Cae/hyalite--liquid-glass (MIT)，见 NOTICE.md -->
 <script src="vendor/hyalite.js"></script>
+<!-- 折射预烘焙：把液态玻璃算成静态图，运行期零开销（本项目的实现） -->
+<script src="lens.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

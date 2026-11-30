@@ -100,8 +100,20 @@ def main() -> int:
         check(status == 200, "前端脚本")
         status, raw = fetch("/vendor/hyalite.js")
         check(status == 200 and len(raw) > 40000, "液态玻璃库", f"{len(raw) // 1024}KB")
+        status, raw = fetch("/lens.js")
+        check(status == 200 and len(raw) > 5000, "折射烘焙脚本", f"{len(raw) // 1024}KB")
         status, raw = fetch("/bg/builtin/user-sunquan.jpg")
         check(status == 200 and len(raw) > 100000, "背景图路由", f"{len(raw) // 1024}KB")
+
+        status, body = fetch("/api/sysops/actions", timeout=30.0)
+        actions = json.loads(body)
+        check(status == 200 and len(actions.get("actions", [])) >= 15,
+              "系统工具动作", f"= {len(actions.get('actions', []))} 个")
+        check("status" in actions and "is_admin" in actions["status"], "系统状态接口")
+
+        status, body = fetch("/api/crashscan?analyze=0", timeout=60.0)
+        scan = json.loads(body)
+        check(status == 200 and "summary" in scan, "崩溃体检接口", scan.get("summary", ""))
 
         status, result = post(
             "/api/analyze",

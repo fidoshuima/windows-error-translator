@@ -18,6 +18,7 @@ from typing import Any
 APP_DIR_NAME = "WindowsErrorTranslator"
 _DB_LOCK = threading.RLock()
 _conn: sqlite3.Connection | None = None
+_APP_DIR: Path | None = None
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "theme": "auto",
@@ -40,10 +41,37 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 
 def app_dir() -> Path:
+    """数据目录。写入失败时自动退到临时目录。
+
+    为什么要兜底：如果用户曾经用管理员权限跑过一次，LOCALAPPDATA 下的这个子目录
+    可能变成管理员独占。之后以普通权限启动就会报权限错误——表现是"不用管理员打不开"。
+    这里先试标准位置，写不进去就换临时目录，保证程序永远能起来。
+    """
+    global _APP_DIR
+    if _APP_DIR is not None:
+        return _APP_DIR
+
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
-    path = Path(base) / APP_DIR_NAME
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+    candidates = [Path(base) / APP_DIR_NAME]
+
+    import tempfile
+
+    candidates.append(Path(tempfile.gettempdir()) / APP_DIR_NAME)
+
+    for candidate in candidates:
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            probe = candidate / f".wet_probe_{os.getpid()}"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            _APP_DIR = candidate
+            return candidate
+        except OSError:
+            continue
+
+    # 都不行就只能硬着头皮用第一个，让上层报错
+    _APP_DIR = candidates[0]
+    return _APP_DIR
 
 
 def db_path() -> Path:

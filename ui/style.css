@@ -300,6 +300,18 @@ kbd {
    `var(--hyalite, blur(Npx))` 会自动回落到模糊。
    ========================================================================= */
 
+/* ---- 烘焙玻璃（默认）：把折射算成静态图，运行期完全不跑滤镜 ---- */
+html[data-perf="lens"] .sidebar,
+html[data-perf="lens"] .main {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  /* 先铺一层极淡的色，再叠烘焙图——图在上，色在下，保证文字区有底 */
+  background-image: linear-gradient(var(--glass), var(--glass)), var(--lens-bg, none);
+  background-size: 100% 100%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
 /* ---- 流畅：关掉一切实时模糊，用更高的不透明度换取可读性 ---- */
 html[data-perf="smooth"] .sidebar,
 html[data-perf="smooth"] .main,
@@ -1643,6 +1655,109 @@ details.raw[open] > summary::after { content: "收起"; }
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, .5);
   flex: none;
+}
+
+/* ---------------------------------------------------------------- 系统工具 */
+.tool-group { margin-bottom: 14px; }
+.tool-group .card-head h3 .ic { color: var(--primary); }
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  min-width: 0;
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+.action-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-1); }
+.action-name {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.action-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.action-meta { display: flex; gap: 5px; flex-wrap: wrap; }
+.tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: rgba(127, 127, 127, .12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tag.admin { background: var(--warn-soft); color: var(--warn); }
+.tag.risk-medium { background: var(--warn-soft); color: var(--warn); }
+.tag.risk-high { background: var(--danger-soft); color: var(--danger); }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+
+.action-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.action-output {
+  display: none;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+}
+.action-output.show { display: block; }
+.action-output.err { color: var(--danger); }
+
+/* 崩溃体检结果 */
+.crash-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.crash-stat {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: rgba(127, 127, 127, .08);
+  min-width: 120px;
+}
+.crash-stat .k { font-size: 10.5px; color: var(--text-3); }
+.crash-stat .v { font-size: 18px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.crash-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.crash-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  background: rgba(127, 127, 127, .06);
+  font-size: 12px;
+  min-width: 0;
+}
+.crash-row .code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text); flex: none; }
+.crash-row .title { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crash-row .count {
+  margin-left: auto; flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
 }
 
 /* ---------------------------------------------------------------- toast */
