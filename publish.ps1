@@ -116,9 +116,8 @@ Write-Host "  已推送: https://github.com/$owner/$RepoName"
 
 # ---------------------------------------------------------------- 5. Release
 Write-Step 5 "打包并发布 $Tag"
-$exe = Join-Path $root "dist\Windows报错人话翻译器.exe"
-$portableDir = Join-Path $root "dist\Windows报错人话翻译器-便携版"
-$zip = Join-Path $root "dist\便携版.zip"
+$zip = Join-Path $root "dist\WindowsErrorTranslator-Portable.zip"
+$portableDir = Join-Path $root "dist\WindowsErrorTranslator-Portable"
 
 if ($SkipBuild -and (Test-Path $exe)) {
     Write-Host "  跳过打包，用已有的 exe"
