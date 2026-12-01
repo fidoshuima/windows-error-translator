@@ -416,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dir", default="", help="配合 --install 指定安装目录")
     parser.add_argument("--no-desktop", action="store_true", help="不创建桌面快捷方式")
     parser.add_argument("--remove-data", action="store_true", help="卸载时同时删除用户数据")
-    parser.add_argument("--ui", choices=("native", "web"), default="native",
+    parser.add_argument("--ui", choices=("native", "web"), default="web",
                         help="界面类型：native=原生窗口（默认，不启动浏览器）；web=浏览器界面")
     parser.add_argument("--app-window", action="store_true",
                         help="用 Edge/Chrome 的 --app 模式开无地址栏窗口（部分机器会空白，慎用）")
