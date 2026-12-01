@@ -416,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dir", default="", help="配合 --install 指定安装目录")
     parser.add_argument("--no-desktop", action="store_true", help="不创建桌面快捷方式")
     parser.add_argument("--remove-data", action="store_true", help="卸载时同时删除用户数据")
-    parser.add_argument("--ui", choices=("native", "web"), default="web",
+    parser.add_argument("--ui", choices=("native", "web"), default="native",
                         help="界面类型：native=原生窗口（默认，不启动浏览器）；web=浏览器界面")
     parser.add_argument("--app-window", action="store_true",
                         help="用 Edge/Chrome 的 --app 模式开无地址栏窗口（部分机器会空白，慎用）")
@@ -460,15 +460,12 @@ def main(argv: list[str] | None = None) -> int:
     grace = float(os.environ.get("WET_GRACE", "90") or 90)
     idle_limit = float(os.environ.get("WET_IDLE_LIMIT", "30") or 30)
 
-    # ---- 已有实例：直接把窗口叫回来
-    for candidate in (args.port, PREFERRED_PORT):
-        if candidate and ping(candidate):
-            url = build_url(candidate)
-            print(f"{APP_NAME} 已在运行: {url}")
-            if not args.no_window:
-                open_window(url, None if args.browser else find_browser())
-                time.sleep(0.6)
-            return 0
+    # ---- 不再复用"已在运行"的实例。
+    #
+    # 原来这里会探测 47821 端口：有响应就把窗口指向它。踩过的坑是——
+    # 旧进程可能还占着端口，但它自己已经从被删除的目录启动、界面早就坏了，
+    # 于是新窗口连过去只得到一张空白页，日志里连"界面已连接"都没有。
+    # 启动成本很低（本地服务），所以每次都用自己的端口，干净利落。
 
     # ---- 选端口
     port = 0
